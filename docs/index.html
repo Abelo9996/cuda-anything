@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111b16" />
+    <title>CUDA Anything · Benchmark explorer</title>
+    <meta
+      name="description"
+      content="Compare five recorded GPU benchmarks. See function and whole-program times side by side and inspect the numerical verification behind each result."
+    />
+    <meta property="og:title" content="41.29 s → 5.21 s · CUDA Anything" />
+    <meta
+      property="og:description"
+      content="One scikit-learn function on the GPU. Explore the recorded timings and the checks behind them."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://abelo9996.github.io/cuda-anything/"
+    />
+    <meta
+      property="og:image"
+      content="https://abelo9996.github.io/cuda-anything/assets/share.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="The whole scikit-learn MDS program went from 41.29 to 5.21 seconds on an RTX 4060."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://abelo9996.github.io/cuda-anything/" />
+    <link rel="stylesheet" href="benchmarks.css" />
+    <script src="benchmarks.js" defer></script>
+  </head>
+  <body>
+    <header class="nav shell">
+      <a class="brand" href="./"
+        ><span aria-hidden="true">❯❯</span> cuda-anything</a
+      >
+      <a href="https://github.com/Abelo9996/cuda-anything">GitHub ↗</a>
+    </header>
+    <main class="shell">
+      <div class="hero">
+        <p class="kicker">MEASURED GPU PORTS</p>
+        <h1>Where did the <em>time go?</em></h1>
+        <p>
+          Compare CPU and GPU timings for the ported function, then see how much
+          of the gain reaches the whole program. Every run links to its original
+          transcript.
+        </p>
+      </div>
+      <section class="lab" aria-labelledby="explorer-title">
+        <aside>
+          <h2 id="explorer-title">Benchmark explorer</h2>
+          <nav aria-label="Choose a recorded benchmark" id="runs">
+            <a href="#mds">scikit-learn MDS<small>RTX 4060</small></a>
+            <a href="#minisom">MiniSom<small>RTX 4060</small></a>
+            <a href="#nbody">N-body gravity<small>RTX 4060</small></a>
+            <a href="#rbf-cuda">RBF kernel<small>RTX 4060</small></a>
+            <a href="#rbf-m4">RBF kernel<small>Apple M4</small></a>
+          </nav>
+        </aside>
+        <div class="results" aria-live="polite" aria-atomic="true">
+          <p id="device" class="kicker"></p>
+          <h2 id="name">scikit-learn MDS</h2>
+          <p id="status">Loading the recorded timings…</p>
+          <div id="panels"></div>
+          <p id="validation"></p>
+          <div class="sources">
+            <a id="raw" href="assets/demo-rtx4060-sklearn-mds.txt"
+              >Read transcript ↗</a
+            ><a
+              id="example"
+              href="https://github.com/Abelo9996/cuda-anything/tree/main/examples/sklearn-mds"
+              >Example code ↗</a
+            >
+          </div>
+          <noscript
+            ><p>
+              JavaScript displays the interactive chart. The
+              <a
+                href="https://github.com/Abelo9996/cuda-anything#measured-not-promised"
+                >README has the full comparison table</a
+              >.
+            </p></noscript
+          >
+        </div>
+      </section>
+      <footer>
+        <p>
+          Function timings include host-to-device transfers. Program timings use
+          the fastest of three runs per configuration, alternating the original
+          and the port.
+        </p>
+        <a
+          href="https://github.com/Abelo9996/cuda-anything/issues/new?template=benchmark.yml"
+          >Share a GPU measurement ↗</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+name: Share a GPU measurement
+description: Report a verified port or a workload where the CPU was faster.
+body:
+  - type: input
+    id: example
+    attributes:
+      label: Example and revision
+      description: Name the bundled example or link a public workload you maintain. Include a commit or version.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and environment
+      description: List the CPU, GPU, operating system, Python and GPU library versions.
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Correctness and timing
+      description: Include the verify result, the original and ported function timings, and any whole-program timings. A slower port is useful evidence too.
+    validations:
+      required: true
