@@ -358,25 +358,38 @@ def cmd_bench(args, command) -> int:
 def _run_once(command: list, root: Path, ports_on: bool) -> tuple:
     import os
     import subprocess
+    import tempfile
 
     env = dict(os.environ)
-    status_file = root / STATE_DIR / "last-run-status.json"
     if ports_on:
         env.pop("CUDA_ANYTHING_DISABLE", None)
         (root / STATE_DIR).mkdir(exist_ok=True)
-        status_file.unlink(missing_ok=True)
-        env["CUDA_ANYTHING_STATUS_FILE"] = str(status_file)
     else:
         env["CUDA_ANYTHING_DISABLE"] = "1"
-    started = time.perf_counter()
-    done = subprocess.run(launchable(command), cwd=root, env=env, capture_output=True)
-    return time.perf_counter() - started, done.returncode, done.stdout + (b"" if done.returncode == 0 else b"\n" + done.stderr)
+        env.pop("CUDA_ANYTHING_STATUS_FILE", None)
+    # Read this child's dispatch record even if another benchmark is running.
+    with tempfile.TemporaryDirectory(dir=root / STATE_DIR if ports_on else None) as scratch:
+        status_file = Path(scratch) / "status.json"
+        if ports_on:
+            env["CUDA_ANYTHING_STATUS_FILE"] = str(status_file)
+        started = time.perf_counter()
+        done = subprocess.run(launchable(command), cwd=root, env=env, capture_output=True)
+        seconds = time.perf_counter() - started
+        used = _ports_used(status_file) if ports_on else None
+        if ports_on:
+            latest = root / STATE_DIR / "last-run-status.json"
+            if status_file.is_file():
+                status_file.replace(latest)
+            else:
+                latest.unlink(missing_ok=True)
+    output = done.stdout + (b"" if done.returncode == 0 else b"\n" + done.stderr)
+    return seconds, done.returncode, output, used
 
 
-def _ports_used(root: Path):
+def _ports_used(status_file: Path):
     """How the ports fared in the last ports-on run: (calls that went to the GPU, problems). None if unknown."""
     try:
-        data = json.loads((root / STATE_DIR / "last-run-status.json").read_text())
+        data = json.loads(status_file.read_text())
     except (OSError, ValueError):
         return None
     ports = [p for p in data.get("ports", {}).values() if isinstance(p, dict)]
@@ -390,14 +403,18 @@ def cmd_app(args, command) -> int:
     if not command:
         print("usage: cuda-anything app -- <the command that runs your program>", file=sys.stderr)
         return USAGE
+    if args.runs < 1:
+        print("cuda-anything app: --runs must be at least 1", file=sys.stderr)
+        return USAGE
     root = Path(args.root).resolve()
     if not lock.read(root)["ports"]:
         print("No ports enabled, so both runs would be the same.")
         return FAIL
     off, on, outputs_off, outputs_on, codes = [], [], set(), set(), set()
+    usage = []
     for _ in range(args.runs):  # alternate, so drift in machine load hits both sides
         for ports_on, times, outputs in ((False, off, outputs_off), (True, on, outputs_on)):
-            seconds, code, out = _run_once(command, root, ports_on=ports_on)
+            seconds, code, out, used = _run_once(command, root, ports_on=ports_on)
             if code != 0:
                 # A program that fails has no speed worth writing down.
                 side = "on" if ports_on else "off"
@@ -408,6 +425,8 @@ def cmd_app(args, command) -> int:
                     print("It ran with ports off, so an enabled port breaks it. `cuda-anything disable <target>` switches it out.", file=sys.stderr)
                 return FAIL
             times.append(seconds), outputs.add(out), codes.add(code)
+            if ports_on:
+                usage.append(used)
     best_off, best_on = min(off), min(on)
     spread = max(max(off) / best_off, max(on) / best_on)
     result = {
@@ -417,32 +436,35 @@ def cmd_app(args, command) -> int:
         "speedup": best_off / best_on,
         "same_output": outputs_off == outputs_on and len(outputs_off) == 1,
         "exit_codes": sorted(codes),
+        "port_calls": [item[0] if item is not None else None for item in usage],
     }
     (root / STATE_DIR).mkdir(exist_ok=True)
     (root / STATE_DIR / "app.json").write_text(json.dumps(result, indent=2) + "\n")
-    data = lock.read(root)
-    data["app"] = {
-        "original_seconds": round(best_off, 4),
-        "ported_seconds": round(best_on, 4),
-        "speedup": round(best_off / best_on, 3),
-        "same_output": result["same_output"],
-        "runs": args.runs,
-    }
-    lock.write(root, data)
+    dispatched = sum(1 for calls in result["port_calls"] if calls)
+    if dispatched == args.runs:
+        data = lock.read(root)
+        data["app"] = {
+            "original_seconds": round(best_off, 4),
+            "ported_seconds": round(best_on, 4),
+            "speedup": round(best_off / best_on, 3),
+            "same_output": result["same_output"],
+            "runs": args.runs,
+        }
+        lock.write(root, data)
     if args.json:
         print(json.dumps(result, indent=2))
     else:
         print(_table([["ports off", _secs(best_off), _secs(max(off))], ["ports on", _secs(best_on), _secs(max(on))]], ["whole program", "best", "worst"]))
         print(f"\n{args.runs} run(s) each, alternating. Run-to-run spread: up to {spread:.2f}x.")
-        used = _ports_used(root)
-        if used is not None and used[0] == 0:
-            print("No call reached a port in the ports-on runs, so both sides ran the original code.")
-            for problem in used[1]:
+        if dispatched < args.runs:
+            if all(item is None for item in usage):
+                print("The program never called `cuda_anything.activate()` or produced a port usage record.")
+            elif not dispatched:
+                print("No call reached a port in the ports-on runs.")
+            print(f"Port calls confirmed in {dispatched}/{args.runs} ports-on runs. The saved benchmark was left unchanged.")
+            for problem in sorted({reason for item in usage if item is not None for reason in item[1]}):
                 print(f"  reason: {problem}")
-            if not used[1]:
-                print("  Check that `cuda_anything.activate()` runs before your own imports and that the inputs are above the size cutoff.")
-        elif used is None:
-            print("Note: the program never called `cuda_anything.activate()`, so no port was switched in.")
+            print("  Check that `cuda_anything.activate()` runs before your own imports and that the inputs are above the size cutoff.")
         elif best_on < best_off:
             print(f"The whole program is {best_off / best_on:.2f}x faster with ports on.")
         else:
@@ -455,8 +477,7 @@ def cmd_app(args, command) -> int:
             print("Program output: differs between runs (expected if it prints floats at full precision or timings).")
     if codes != {0}:
         print(f"Note: exit codes seen: {sorted(codes)}")
-    used = _ports_used(root)
-    return OK if best_on < best_off and used is not None and used[0] > 0 else FAIL
+    return OK if best_on < best_off and dispatched == args.runs else FAIL
 
 
 def cmd_go(args, command) -> int:
