@@ -373,6 +373,15 @@ def cmd_app(args, command) -> int:
     }
     (root / STATE_DIR).mkdir(exist_ok=True)
     (root / STATE_DIR / "app.json").write_text(json.dumps(result, indent=2) + "\n")
+    data = lock.read(root)
+    data["app"] = {
+        "original_seconds": round(best_off, 4),
+        "ported_seconds": round(best_on, 4),
+        "speedup": round(best_off / best_on, 3),
+        "same_output": result["same_output"],
+        "runs": args.runs,
+    }
+    lock.write(root, data)
     if args.json:
         print(json.dumps(result, indent=2))
     else:
@@ -391,6 +400,24 @@ def cmd_app(args, command) -> int:
     if codes != {0}:
         print(f"Note: exit codes seen: {sorted(codes)}")
     return OK if best_on < best_off else FAIL
+
+
+def cmd_report(args, command) -> int:
+    """Write a result card (SVG) and a Markdown table from cuda-anything.lock."""
+    from .card import card, markdown
+
+    root = Path(args.root).resolve()
+    data = lock.read(root)
+    if not data["ports"]:
+        print("No ports enabled, so there is nothing to report.")
+        return FAIL
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "cuda-anything-card.svg").write_text(card(data))
+    (out / "cuda-anything-report.md").write_text(markdown(data))
+    print(markdown(data))
+    print(f"Wrote {out / 'cuda-anything-card.svg'} and {out / 'cuda-anything-report.md'}.")
+    return OK
 
 
 def cmd_enable(args, command) -> int:
@@ -423,6 +450,9 @@ def cmd_enable(args, command) -> int:
         "code_fingerprint": code_fingerprint(target),
         "min_bytes": benched.get("min_bytes") or 0,
         "speedup": round(benched.get("speedup_with_size_cutoff") or 0.0, 3),
+        "original_seconds": benched.get("original_seconds"),
+        "port_seconds": benched.get("port_seconds"),
+        "values_compared": (verified.get("floats_compared") or 0) + (verified.get("exact_values_compared") or 0),
         "mutates_arguments": bool(verified.get("mutates_arguments")),
         "cases": verified.get("cases"),
         "max_rel_error": verified.get("max_rel_error"),
@@ -555,6 +585,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("app", cmd_app, "time the whole program with ports off and on")
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--json", action="store_true")
+    p = add("report", cmd_report, "write a result card (SVG) and a Markdown table for a pull request or README")
+    p.add_argument("--out", default=".", help="directory to write into (default: current directory)")
     add("enable", cmd_enable, "switch a verified, faster port on", target=True, tolerance=True)
     add("disable", cmd_disable, "switch a port off", target=True)
     add("status", cmd_status, "list enabled ports and whether their evidence is current")

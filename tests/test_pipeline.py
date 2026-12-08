@@ -219,3 +219,16 @@ def test_line_endings_do_not_make_a_port_stale(project, good_port):
         path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     assert project.run("check").returncode == 0
     assert project.python(env=FORCE).stdout.splitlines()[1] == "GPU_CALLS 3"
+
+
+def test_report_writes_a_card_and_a_table(project, good_port):
+    project.record(TARGET)
+    project.write_port(SLUG, good_port)
+    project.run("verify", TARGET, check=True)
+    project.run("bench", TARGET, "--budget", "0.05", check=True)
+    project.run("enable", TARGET, check=True)
+    project.run("app", "--runs", "1", "--", sys.executable, "main.py", env=FORCE)
+    done = project.run("report", check=True)
+    assert "| `mathlib.core:pairwise` |" in done.stdout and "Whole program" in done.stdout
+    svg = (project.root / "cuda-anything-card.svg").read_text()
+    assert "pairwise" in svg and "values match" in svg and "whole program" in svg
