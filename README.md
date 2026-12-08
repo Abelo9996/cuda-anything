@@ -24,7 +24,7 @@ cuda-anything report --out report
 
 Open `report/cuda-anything-card.svg` to see the recorded result. Generating the card works on a CPU. To measure your own port, use the [workflow below](#use) on a supported GPU.
 
-When you run `cuda-anything app`, every ports-on repetition must reach a port before the tool updates the whole-program result in the lock file. If a repetition falls back to the CPU, the previous card can still be reproduced.
+When you run `cuda-anything app`, every ports-on repetition must reach a port before the tool updates the whole-program result in the lock file. If a repetition falls back to the CPU, the previous card can still be reproduced. Adding or removing a port, or changing its active code, device or dispatch settings, clears the whole-program row. Run `cuda-anything app` again to measure that configuration.
 
 <details>
 <summary>Watch the recorded N-body run on an RTX 4060</summary>

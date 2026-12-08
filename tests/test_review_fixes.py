@@ -224,3 +224,47 @@ def test_app_refuses_to_time_a_program_that_fails(project, good_port):
     done = project.run("app", "--", sys.executable, "broken.py", env=env)
     assert done.returncode == 1 and "nothing was timed" in done.stderr and "missing input file" in done.stderr
     assert "app" not in json.loads((project.root / "cuda-anything.lock").read_text())
+
+
+def test_port_changes_clear_only_the_whole_program_timing(tmp_path, monkeypatch):
+    from cuda_anything import cli, lock
+    from cuda_anything.targets import resolve
+
+    (tmp_path / "demo.py").write_text("def first(x): return x\ndef second(x): return x\n")
+    monkeypatch.setattr(cli, "fingerprint", lambda *args: "verified")
+    monkeypatch.setattr(cli, "code_fingerprint", lambda target: target.slug)
+    for name in ("first", "second"):
+        target = resolve("demo:" + name, tmp_path)
+        target.state_dir.mkdir(parents=True)
+        (target.state_dir / "verify.json").write_text(json.dumps({"ok": True, "fingerprint": "verified"}))
+        (target.state_dir / "bench.json").write_text(json.dumps({"port_wins_somewhere": True}))
+
+    def command(*args):
+        assert cli.main(["--root", str(tmp_path), *args]) == 0
+
+    def save_timing():
+        data = lock.read(tmp_path)
+        data["app"] = {"original_seconds": 2, "ported_seconds": 1, "speedup": 2}
+        lock.write(tmp_path, data)
+
+    command("enable", "demo:first")
+    save_timing()
+    command("enable", "demo:first")
+    command("disable", "demo:second")
+    assert lock.read(tmp_path)["app"]["speedup"] == 2
+
+    command("enable", "demo:second")
+    assert "app" not in lock.read(tmp_path)
+    save_timing()
+    bench = resolve("demo:second", tmp_path).state_dir / "bench.json"
+    bench.write_text(json.dumps({"port_wins_somewhere": True, "min_bytes": 100}))
+    command("enable", "demo:second")
+    assert "app" not in lock.read(tmp_path)
+
+    save_timing()
+    command("disable", "demo:first")
+    assert list(lock.read(tmp_path)["ports"]) == ["demo_second"]
+    out = tmp_path / "report"
+    command("report", "--out", str(out))
+    assert "Whole program" not in (out / "cuda-anything-report.md").read_text()
+    assert "whole program" not in (out / "cuda-anything-card.svg").read_text()
