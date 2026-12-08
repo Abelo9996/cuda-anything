@@ -4,6 +4,19 @@
 
 `cuda_ports/kernels_rbf_rbf_kernel.py` is the GPU port, written with PyTorch. It runs on an NVIDIA device when there is one and on an Apple GPU otherwise.
 
+## Reproduce the saved result card on a CPU
+
+Install the CLI using the [repository instructions](../../README.md#install). From the repository root:
+
+```sh
+cd examples/rbf
+cuda-anything report --out report
+```
+
+Open `report/cuda-anything-card.svg` or copy the table from `report/cuda-anything-report.md`. Both use the [saved RTX 4060 lock](cuda-anything.lock). The [committed card](cuda-anything-card.svg) shows the dispatch speedup (25.7×) and the whole-program timings in that lock (4.65 s to 2.67 s). Generating these files requires no GPU or recorded case arrays.
+
+![RBF result card from the saved NVIDIA RTX 4060 measurements](cuda-anything-card.svg)
+
 ## Reproduce
 
 ```sh
@@ -21,6 +34,8 @@ cuda-anything app -- python run.py
 The recorded cases are not in the repository because they are large. `record` rebuilds them.
 
 ## Measured
+
+The tables below use the linked console transcripts. Their function rows time all 25 cases on the port. The saved card uses the lock’s dispatch cutoff, which keeps small inputs on the CPU. The lock and console transcript also contain separate whole-program timings.
 
 On an NVIDIA RTX 4060 (8 GB), Ryzen 7 5700X, Windows 11, Python 3.13, NumPy 2.5, PyTorch 2.14 with CUDA 13. Transcript: [`docs/assets/demo-rtx4060-rbf.txt`](../../docs/assets/demo-rtx4060-rbf.txt).
 
