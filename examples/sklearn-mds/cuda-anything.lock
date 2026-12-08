@@ -1,0 +1,32 @@
+{
+  "app": {
+    "original_seconds": 41.2924,
+    "ported_seconds": 5.2129,
+    "runs": 3,
+    "same_output": true,
+    "speedup": 7.921
+  },
+  "ports": {
+    "sklearn_manifold_mds_smacof_single": {
+      "cases": 3,
+      "code_fingerprint": "c4ef43d378538d641cab884ae76d4e1cd51999336c9b33ecee061ef93ab28dfe",
+      "device": "NVIDIA GeForce RTX 4060",
+      "enabled_at": "2026-12-08",
+      "fingerprint": "668a25e0142d1a58cd3a6341aed156b1cf15e637a01dbadbe668d37eebf33d1b",
+      "max_rel_error": 3.8531948034032285e-09,
+      "min_bytes": 0,
+      "mutates_arguments": true,
+      "original_seconds": 39.89516229997389,
+      "port": "cuda_ports/sklearn_manifold_mds_smacof_single.py",
+      "port_seconds": 2.9398229000216816,
+      "spec": "sklearn.manifold._mds:_smacof_single",
+      "speedup": 13.571,
+      "tolerance": {
+        "atol": null,
+        "rtol": null
+      },
+      "values_compared": 26485428
+    }
+  },
+  "version": 1
+}

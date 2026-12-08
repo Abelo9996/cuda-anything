@@ -21,7 +21,7 @@ A coding agent can write a GPU version of your function in a minute. Whether it 
 
 This is a real run of [`examples/nbody`](examples/nbody) on an NVIDIA RTX 4060: the function is 29 times faster, the whole program 5 times faster, and 380,840 float64 values match the original.
 
-It also works on code you did not write. [`examples/minisom`](examples/minisom) ports the batch training of the MiniSom library without touching its source: 15 times faster, whole program 5.4 times faster, every value of the trained model matching.
+It also works on code you did not write. [`examples/sklearn-mds`](examples/sklearn-mds) ports the slow core of scikit-learn's MDS without touching scikit-learn: the function is 13.6 times faster and the whole program goes from 41 seconds to 5. [`examples/minisom`](examples/minisom) does the same for the MiniSom library: 15 times faster, whole program 5.4 times faster.
 
 ## Install
 
@@ -64,13 +64,13 @@ The agent can be any command that reads a prompt on standard input and edits fil
 
 | command | what it does |
 |---|---|
-| `scan -- <cmd>` | profiles your program and ranks your own functions by time, counting the library calls they make. Flags functions called many times with tiny inputs, where a GPU port loses. |
+| `scan -- <cmd>` | profiles your program and ranks your own functions by time, counting the library calls they make. Flags functions called many times with tiny inputs, where a GPU port loses. When the time is inside an installed package, it follows it down and names the function there that is worth porting. |
 | `record <target> -- <cmd>` | saves up to 200 real calls of one function: arguments, return value, changes made to arguments in place, and time. No source edits. |
 | `port <target>` | creates `cuda_ports/<name>.py` with the right signature and a `TASK.md` that states the contract for your coding agent. |
-| `verify <target>` | replays every recorded call through the port and compares. Then replays them again with the array contents shuffled, answered by the original on the spot. |
+| `verify <target>` | replays every recorded call through the port and compares. Then replays them again with the array contents shuffled, answered by the original on the spot. If the original rejects shuffled data (a matrix that must stay symmetric, times that must increase), the data is reordered or rescaled instead. |
 | `bench <target>` | times original against port on the recorded calls, transfers included, and finds the input size from which the port wins. |
 | `enable` / `disable` | switches the port in or out. `enable` refuses a port that did not verify or is not faster. |
-| `app -- <cmd>` | times the whole program with ports off and on, alternating runs. |
+| `app -- <cmd>` | times the whole program with ports off and on, alternating runs. Refuses to time a program that fails. |
 | `report` | writes a result card (SVG) and a Markdown table from the lock file, for a pull request or a README. |
 | `status` / `check` | shows enabled ports. `check` fails in CI when the original or the port changed since verification, and re-verifies where a GPU and the cases are present. |
 | `doctor` | shows what GPU and libraries are installed here. |
@@ -91,6 +91,7 @@ cuda_anything.activate()
 
 | example | port written with | device | the function | the whole program | values compared | largest relative error |
 |---|---|---|---|---|---|---|
+| [`sklearn-mds`](examples/sklearn-mds): the core of MDS inside [scikit-learn](https://github.com/scikit-learn/scikit-learn) 1.9.1, unmodified | CuPy 14.2 | NVIDIA RTX 4060 | 39.90 s to 2.94 s, **13.6x** | 41.29 s to 5.21 s, **7.9x** | 26,481,624 | 3.9e-09 |
 | [`minisom`](examples/minisom): batch training inside the [MiniSom](https://github.com/JustGlowing/minisom) library, unmodified | CuPy 14.2 | NVIDIA RTX 4060 | 9.59 s to 635 ms, **15.1x** | 10.13 s to 1.88 s, **5.4x** | 969,328 | under 1e-11 |
 | [`nbody`](examples/nbody): gravity, float64 | CuPy 14.2 | NVIDIA RTX 4060 | 2.85 s to 98 ms, **29.2x** | 4.84 s to 0.97 s, **5.0x** | 380,840 | 1.1e-11 |
 | [`rbf`](examples/rbf): kernel sweep, float32 | PyTorch 2.14 | NVIDIA RTX 4060 | 4.27 s to 167 ms, **25.6x** | 4.63 s to 2.68 s, **1.73x** | 407,529,010 | 5.9e-06 |

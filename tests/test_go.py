@@ -94,3 +94,28 @@ def test_go_reads_a_source_file_that_is_not_ascii(project):
     done = project.run("go", "mathlib.core:pairwise", "--agent", agent, "--", sys.executable, "main.py", env=FORCE)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "\u00b5m" in (project.root / "cuda_ports" / "mathlib_core_pairwise.TASK.md").read_text(encoding="utf-8")
+
+
+def test_go_ports_a_function_inside_an_installed_package(project):
+    package = project.root / "site-packages" / "fakelib"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "core.py").write_text(
+        "import time\n\nimport numpy as np\n\n\ndef fit(x):\n    return _solve(x)\n\n\n"
+        "def _solve(x):\n    time.sleep(0.2)  # stands in for slow work\n    return np.sort(x) * 2.0\n"
+    )
+    (project.root / "main.py").write_text(
+        "import cuda_anything\n\ncuda_anything.activate()\n\nimport numpy as np\n\nfrom fakelib.core import fit\n\n\n"
+        "def work():\n    rng = np.random.default_rng(0)\n    return sum(float(fit(rng.normal(size=n)).sum()) for n in (50, 500, 5000))\n\n\nprint(f'{work():.6f}')\n"
+    )
+    agent = write_agent(project, """
+        import re
+        port = pathlib.Path(re.search(r"Write the port in `([^`]+)`", prompt).group(1))
+        port.write_text("import numpy as np\\n\\n\\ndef _solve(x):\\n    return np.sort(x) * 2.0\\n")
+    """)
+    env = dict(FORCE, PYTHONPATH=str(project.root / "site-packages"))
+    done = project.run("go", "--agent", agent, "--", sys.executable, "main.py", env=env)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "inside an installed package, in fakelib.core:_solve" in done.stdout
+    lock = json.loads((project.root / "cuda-anything.lock").read_text())
+    assert [port["spec"] for port in lock["ports"].values()] == ["fakelib.core:_solve"]

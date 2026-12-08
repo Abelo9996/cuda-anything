@@ -180,3 +180,18 @@ def test_device_report_requires_available_mps(monkeypatch):
     assert devices.describe()["mps"] is False
     assert len(calls) == 1
     assert devices.describe(refresh=True)["mps"] is True
+
+
+@needs_recording
+def test_app_refuses_to_time_a_program_that_fails(project, good_port):
+    target, slug = "mathlib.core:pairwise", "mathlib_core_pairwise"
+    project.record(target)
+    project.write_port(slug, good_port)
+    env = {"CUDA_ANYTHING_FORCE_DEVICE": "1"}
+    project.run("verify", target, env=env, check=True)
+    project.run("bench", target, env=env, check=True)
+    project.run("enable", target, env=env, check=True)
+    (project.root / "broken.py").write_text("raise SystemExit('missing input file')\n")
+    done = project.run("app", "--", sys.executable, "broken.py", env=env)
+    assert done.returncode == 1 and "nothing was timed" in done.stderr and "missing input file" in done.stderr
+    assert "app" not in json.loads((project.root / "cuda-anything.lock").read_text())

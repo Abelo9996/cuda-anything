@@ -232,3 +232,33 @@ def test_report_writes_a_card_and_a_table(project, good_port):
     assert "| `mathlib.core:pairwise` |" in done.stdout and "Whole program" in done.stdout
     svg = (project.root / "cuda-anything-card.svg").read_text()
     assert "pairwise" in svg and "values match" in svg and "whole program" in svg
+
+
+def test_scan_follows_the_time_into_an_installed_package(project):
+    package = project.root / "site-packages" / "fakelib"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "core.py").write_text(
+        "import functools\nimport time\n\n\ndef checked(function):\n    @functools.wraps(function)\n    def wrapper(*args):\n        return function(*args)\n    return wrapper\n\n\n"
+        "@checked\ndef fit(n):\n    return _solve(n)\n\n\ndef _solve(n):\n    time.sleep(0.4)\n    return _norm(n)\n\n\ndef _norm(n):\n    time.sleep(0.05)\n    return n\n"
+    )
+    (project.root / "main.py").write_text(
+        "import sys\nsys.path.insert(0, 'site-packages')\nfrom fakelib.core import fit\n\n\ndef work():\n    return fit(3)\n\n\nwork()\n"
+    )
+    done = project.run("scan", "--", sys.executable, "main.py")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "main.py:work" in done.stdout and "inside an installed package" in done.stdout
+    assert "fakelib.core:fit" in done.stdout and "wrapped by a decorator" in done.stdout
+    arrow = next(line for line in done.stdout.splitlines() if line.startswith("->"))
+    assert "fakelib.core:_solve" in arrow
+    assert "Next: cuda-anything record fakelib.core:_solve -- " in done.stdout
+
+
+def test_scan_charges_generator_expressions_to_their_function(project):
+    (project.root / "main.py").write_text(
+        "import time\n\n\ndef work():\n    return sum(time.sleep(0.1) or 1 for _ in range(4))\n\n\ndef other():\n    time.sleep(0.05)\n\n\nwork()\nother()\n"
+    )
+    done = project.run("scan", "--", sys.executable, "main.py")
+    assert done.returncode == 0, done.stdout + done.stderr
+    scan = json.loads((project.root / ".cuda-anything" / "scan.json").read_text())
+    assert scan[0]["spec"] == "main.py:work" and scan[0]["seconds"] > 0.35

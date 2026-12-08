@@ -37,6 +37,7 @@ class VerifyReport:
     fresh_passed: int = 0
     fresh_skipped: int = 0
     fresh_unavailable: int = 0
+    fresh_how: dict = field(default_factory=dict)
     failures: list = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)
     mutates: bool = False
@@ -58,6 +59,7 @@ class VerifyReport:
             "fresh_inputs_passed": self.fresh_passed,
             "fresh_inputs_skipped": self.fresh_skipped,
             "fresh_inputs_unavailable": self.fresh_unavailable,
+            "fresh_inputs_how": dict(self.fresh_how),
             "max_abs_error": self.stats.max_abs,
             "max_rel_error": self.stats.max_rel,
             "floats_compared": self.stats.floats,
@@ -112,11 +114,38 @@ def _diff_call(expected_ret, expected_after: dict, got_ret, got_after: dict, tol
     return diffs
 
 
-def _shuffled(case: Case, seed: int) -> Optional[dict]:
-    """The same call with every array's values shuffled: same shapes and dtypes, new data.
+# Ways to turn a recorded call into a new one, tried in this order. Plain shuffling gives
+# the most different data. The other two keep structure a function may insist on:
+# reordering keeps a symmetric matrix symmetric, rescaling keeps sorted data sorted.
+VARIATIONS = ("shuffle", "reorder", "rescale")
+
+
+def _vary(array: np.ndarray, rng, how: str) -> bool:
+    if how == "shuffle":
+        # Assign through the array itself. reshape(-1) copies arrays that are not C-ordered,
+        # and the shuffle would then be written to a temporary.
+        array[...] = rng.permutation(array.ravel()).reshape(array.shape)
+        return True
+    if how == "reorder":
+        if array.ndim == 0 or array.shape[0] < 2:
+            return False
+        order = rng.permutation(array.shape[0])
+        if array.ndim == 2 and array.shape[0] == array.shape[1]:
+            array[...] = array[order][:, order]  # rows and columns together
+        else:
+            array[...] = array[order]
+        return True
+    if array.dtype.kind not in "fc":
+        return False
+    array *= array.dtype.type(rng.uniform(0.5, 1.5))
+    return True
+
+
+def _shuffled(case: Case, seed: int, how: str = "shuffle") -> Optional[dict]:
+    """The same call with every array holding new data of the same shape and dtype.
 
     Arrays are looked for in containers and inside objects (a method's `self`).
-    Returns None when the call holds no array that can be shuffled.
+    Returns None when the call holds no array that can be varied this way.
     """
     objects = case.fresh_args()
     rng = np.random.default_rng(seed)
@@ -130,10 +159,7 @@ def _shuffled(case: Case, seed: int) -> Optional[dict]:
         seen.add(id(value))
         if isinstance(value, np.ndarray):
             if value.size > 1 and value.dtype.kind in "fciub" and value.flags.writeable:
-                # Assign through the array itself. reshape(-1) copies arrays that are not C-ordered,
-                # and the shuffle would then be written to a temporary.
-                value[...] = rng.permutation(value.ravel()).reshape(value.shape)
-                changed = True
+                changed = _vary(value, rng, how) or changed
         elif isinstance(value, dict):
             for item in value.values():
                 visit(item, depth + 1)
@@ -186,18 +212,28 @@ def verify(target: Target, tol: Tolerance = Tolerance(), fresh_inputs: bool = Tr
         step = max(1, len(cases) // MAX_VARIANTS)
         for position, case in enumerate(cases[::step][:MAX_VARIANTS]):
             seed = 1000 + position
-            first = _shuffled(case, seed)
-            if first is None:
-                report.fresh_unavailable += 1  # nothing in this call can be shuffled
-                continue
-            try:
-                expected_ret, expected_after = _outcome(original, case, first)
-            except Exception:
-                report.fresh_skipped += 1  # the original itself rejects this input
+            how, rejected = None, False
+            for candidate in VARIATIONS:
+                first = _shuffled(case, seed, candidate)
+                if first is None:
+                    continue
+                try:
+                    expected_ret, expected_after = _outcome(original, case, first)
+                except Exception:
+                    rejected = True  # the original itself rejects this input, so try a gentler change
+                    continue
+                how = candidate
+                break
+            if how is None:
+                if rejected:
+                    report.fresh_skipped += 1
+                else:
+                    report.fresh_unavailable += 1  # nothing in this call can be varied
                 continue
             report.fresh_run += 1
+            report.fresh_how[how] = report.fresh_how.get(how, 0) + 1
             try:
-                ret, after = _outcome(port, case, _shuffled(case, seed))
+                ret, after = _outcome(port, case, _shuffled(case, seed, how))
             except Exception as error:
                 tail = traceback.format_exception_only(type(error), error)[-1].strip()
                 report.failures.append(Failure(case.name, "fresh input", error=tail))
@@ -217,3 +253,17 @@ def save(target: Target, report: VerifyReport) -> Path:
     path = target.state_dir / "verify.json"
     path.write_text(json.dumps(report.to_json(), indent=2) + "\n")
     return path
+
+
+def fresh_note(report: VerifyReport) -> str:
+    """One or two lines about the fresh inputs when they were not plain shuffles, or could not be made."""
+    gentle = {how: count for how, count in report.fresh_how.items() if how != "shuffle"}
+    if gentle:
+        names = {"reorder": "reordering rows (rows and columns together for square arrays)", "rescale": "rescaling the values"}
+        parts = ", ".join(f"{count} by {names[how]}" for how, count in gentle.items())
+        return f"Note: the original rejects shuffled inputs here, so fresh inputs were made more gently: {parts}."
+    if report.cases and report.fresh_run == 0 and not report.failures:
+        if report.fresh_skipped:
+            return "Note: the original rejected every fresh input that could be built from the recorded calls.\nThe port was checked against the recorded answers only."
+        return "Note: no fresh inputs could be built, because the recorded calls hold no arrays to shuffle.\nThe port was checked against the recorded answers only."
+    return ""

@@ -10,7 +10,7 @@ You write the port. `cuda-anything verify` decides whether it is right and `cuda
 ## Loop
 
 1. `cuda-anything doctor`. If there is no GPU, you can still scan, record and write the port, but say clearly that verify and bench have not run.
-2. `cuda-anything scan -- <command>`. Pick the top function. Skip any marked "many tiny calls" and port its caller instead: a GPU call that moves a few bytes is slower than the CPU.
+2. `cuda-anything scan -- <command>`. Pick the top function. Skip any marked "many tiny calls" and port its caller instead: a GPU call that moves a few bytes is slower than the CPU. If scan says most of the time is inside an installed package, use the target it marks with an arrow: you port that function from the project, without editing the package.
 3. `cuda-anything record <target> -- <command>`. Use a run with realistic input sizes. The cutoff that `bench` finds is only as good as the sizes recorded.
 4. `cuda-anything port <target>`, then read the generated `cuda_ports/<name>.TASK.md`.
 5. Write the port. Run `cuda-anything verify <target>` after every change.

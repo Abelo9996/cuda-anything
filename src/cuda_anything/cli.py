@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import inspect
 import json
+import os
+import shlex
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -15,10 +18,10 @@ from .bench import bench as run_bench
 from .bench import save as save_bench
 from .cases import load_cases
 from .compare import Tolerance
-from .runner import run_with_probe
+from .runner import launchable, run_with_probe
 from .scan import rank
 from .targets import PORTS_DIR, STATE_DIR, Target, TargetError, function_source, load_original, resolve
-from .verify import code_fingerprint, fingerprint
+from .verify import code_fingerprint, fingerprint, fresh_note
 from .verify import save as save_verify
 from .verify import verify as run_verify
 
@@ -105,8 +108,17 @@ def cmd_scan(args, command) -> int:
     rows = [[str(i + 1), c.spec, f"{c.share:.0%}", _secs(c.seconds), str(c.calls), _secs(c.per_call), c.hint] for i, c in enumerate(shown)]
     print(_table(rows, ["#", "target", "share", "time", "calls", "per call", "note"]))
     print(f"\nRun took {wall:.1f} s. 'time' is the function's own code plus the library calls it makes.")
-    print(f"Next: cuda-anything record {shown[0].spec} -- {' '.join(command)}")
-    (root / STATE_DIR / "scan.json").write_text(json.dumps([c.__dict__ for c in candidates[:50]], indent=2) + "\n")
+    best = shown[0].spec
+    inside = shown[0].inside
+    if inside and inside[-1].seconds >= 0.5 * shown[0].seconds:
+        print(f"\nMost of {shown[0].spec} is spent inside an installed package:")
+        rows = [["", step.spec, f"{step.share:.0%}", _secs(step.seconds), str(step.calls), "" if step.portable else "wrapped by a decorator, cannot be ported"] for step in inside]
+        rows[-1][0] = "->"
+        print(_table(rows, ["", "target", "share", "time", "calls", "note"]))
+        print("The arrow marks the last function that still holds most of the time. You can port it without forking the package.")
+        best = inside[-1].spec
+    print(f"Next: cuda-anything record {best} -- {shown_command(command)}")
+    (root / STATE_DIR / "scan.json").write_text(json.dumps([{**c.__dict__, "inside": [step.__dict__ for step in c.inside]} for c in candidates[:50]], indent=2) + "\n")
     if code != 0:
         print(f"Note: the command exited with code {code}.")
     return OK
@@ -264,6 +276,11 @@ def cmd_port(args, command) -> int:
     return OK
 
 
+def shown_command(command: list) -> str:
+    """A command as the user would have to type it, with paths that hold spaces quoted."""
+    return subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)
+
+
 def _print_verify(report) -> None:
     print(f"replayed {report.passed}/{report.cases} recorded call(s)" + (f", {report.fresh_passed}/{report.fresh_run} fresh input(s)" if report.fresh_run else ""))
     if report.stats.floats:
@@ -276,9 +293,9 @@ def _print_verify(report) -> None:
             print(f"    {diff}")
     if len(report.failures) > 5:
         print(f"\n  ... {len(report.failures) - 5} more failing case(s)")
-    if report.cases and report.fresh_run == 0 and not report.failures:
-        print("Note: no fresh inputs could be built, because the recorded calls hold no arrays to shuffle.")
-        print("The port was checked against the recorded answers only.")
+    note = fresh_note(report)
+    if note:
+        print(note)
 
 
 def cmd_verify(args, command) -> int:
@@ -352,8 +369,8 @@ def _run_once(command: list, root: Path, ports_on: bool) -> tuple:
     else:
         env["CUDA_ANYTHING_DISABLE"] = "1"
     started = time.perf_counter()
-    done = subprocess.run(command, cwd=root, env=env, capture_output=True)
-    return time.perf_counter() - started, done.returncode, done.stdout
+    done = subprocess.run(launchable(command), cwd=root, env=env, capture_output=True)
+    return time.perf_counter() - started, done.returncode, done.stdout + (b"" if done.returncode == 0 else b"\n" + done.stderr)
 
 
 def _ports_used(root: Path):
@@ -379,10 +396,18 @@ def cmd_app(args, command) -> int:
         return FAIL
     off, on, outputs_off, outputs_on, codes = [], [], set(), set(), set()
     for _ in range(args.runs):  # alternate, so drift in machine load hits both sides
-        seconds, code, out = _run_once(command, root, ports_on=False)
-        off.append(seconds), outputs_off.add(out), codes.add(code)
-        seconds, code, out = _run_once(command, root, ports_on=True)
-        on.append(seconds), outputs_on.add(out), codes.add(code)
+        for ports_on, times, outputs in ((False, off, outputs_off), (True, on, outputs_on)):
+            seconds, code, out = _run_once(command, root, ports_on=ports_on)
+            if code != 0:
+                # A program that fails has no speed worth writing down.
+                side = "on" if ports_on else "off"
+                print(f"The program exited with code {code} with ports {side}, so nothing was timed and nothing was saved.", file=sys.stderr)
+                tail = out.decode(errors="replace").strip().splitlines()[-6:]
+                print("\n".join("  " + line for line in tail), file=sys.stderr)
+                if ports_on and off:
+                    print("It ran with ports off, so an enabled port breaks it. `cuda-anything disable <target>` switches it out.", file=sys.stderr)
+                return FAIL
+            times.append(seconds), outputs.add(out), codes.add(code)
     best_off, best_on = min(off), min(on)
     spread = max(max(off) / best_off, max(on) / best_on)
     result = {

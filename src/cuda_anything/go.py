@@ -23,6 +23,7 @@ from .compare import Tolerance
 from .runner import run_with_probe
 from .scan import rank
 from .targets import STATE_DIR, Target, TargetError, function_source, resolve
+from .verify import fresh_note
 from .verify import save as save_verify
 from .verify import verify as run_verify
 
@@ -61,6 +62,9 @@ def verify_text(report) -> str:
         lines.extend(f"    {diff}" for diff in failure.diffs[:3])
     if len(report.failures) > 5:
         lines.append(f"\n  ... {len(report.failures) - 5} more failing case(s)")
+    note = fresh_note(report)
+    if note:
+        lines.append(note)
     return "\n".join(lines)
 
 
@@ -74,6 +78,11 @@ def pick_target(command: list, root: Path, say) -> str:
     # Prefer a function whose calls are long enough to be worth a trip to the GPU.
     best = next((c for c in candidates if not c.hint), None) or next((c for c in candidates if "tiny calls" not in c.hint), candidates[0])
     say(f"scan: {best.spec} takes {best.share:.0%} of the run ({best.calls} calls)")
+    if best.inside and best.inside[-1].seconds >= 0.8 * best.seconds:
+        # The project function is a thin caller. The work is inside an installed package.
+        inner = best.inside[-1]
+        say(f"scan: most of that is inside an installed package, in {inner.spec} ({inner.share:.0%} of the run)")
+        return inner.spec
     return best.spec
 
 

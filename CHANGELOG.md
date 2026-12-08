@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+- New example `examples/sklearn-mds`: the core of scikit-learn's MDS, ported without touching scikit-learn. Measured on an NVIDIA RTX 4060: the function 13.6x, the whole program 41.3 s to 5.2 s.
+- `scan` follows the time into installed packages. When your own function is a thin caller, it lists the functions on the way down, marks the ones that cannot be ported because a decorator wraps them, and names the one to record.
+- `go` uses that too: when the top function of the project is a thin caller, the agent is given the function inside the package.
+- `scan` charges the time of generator expressions, comprehensions and lambdas to the function that holds them. A function that did its work inside `sum(... for ...)` used to show a few percent.
+- `verify` still builds fresh inputs when the original rejects shuffled data. It reorders rows (rows and columns together for square arrays, which keeps a symmetric matrix symmetric), then tries rescaling, and says which one it used. Before, such a function was checked against its recorded answers only.
+- `app` refuses to time a program that exits with an error, shows the error, and saves nothing. It used to store the timing of the crash.
+- Windows: `scan -- python run.py` inside a virtual environment runs that environment's Python. Windows picked the base installation, so the program could not import its packages.
+- Suggested commands quote paths that contain spaces.
+
 ## 0.4.3
 
 - Windows: `go --agent` keeps the backslashes of a Windows path in the agent command and finds agents that are installed as `.cmd` files. The test suite now also runs on Windows.

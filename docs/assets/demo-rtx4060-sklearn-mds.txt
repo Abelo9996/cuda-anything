@@ -1,0 +1,62 @@
+$ cuda-anything scan -- python run.py
+swiss roll samples=1000 iterations= 91 stress=6.17199e+06
+digits     samples=1797 iterations=300 stress=4.26084e+08
+swiss roll samples=3000 iterations=116 stress=5.0474e+07
+
+#  target       share  time     calls  per call  note
+-  -----------  -----  -------  -----  --------  ----
+1  run.py:main  95%    39.65 s  1      39.65 s
+
+Run took 41.8 s. 'time' is the function's own code plus the library calls it makes.
+
+Most of run.py:main is spent inside an installed package:
+    target                                   share  time     calls  note
+--  ---------------------------------------  -----  -------  -----  ----------------------------------------
+    sklearn.manifold._mds:MDS.fit_transform  95%    39.64 s  3      wrapped by a decorator, cannot be ported
+    sklearn.manifold._mds:smacof             95%    39.52 s  3      wrapped by a decorator, cannot be ported
+->  sklearn.manifold._mds:_smacof_single     95%    39.49 s  3
+The arrow marks the last function that still holds most of the time. You can port it without forking the package.
+Next: cuda-anything record sklearn.manifold._mds:_smacof_single -- python run.py
+
+$ cuda-anything record sklearn.manifold._mds:_smacof_single -- python run.py
+swiss roll samples=1000 iterations= 91 stress=6.17199e+06
+digits     samples=1797 iterations=300 stress=4.26084e+08
+swiss roll samples=3000 iterations=116 stress=5.0474e+07
+
+Saved 3 case(s) from 3 call(s) of sklearn.manifold._mds:_smacof_single.
+The function took 39.80 s of a 41.7 s run (95%).
+Input sizes: 8.0 MB to 72.0 MB. Cases take 211.8 MB on disk.
+3 case(s) change their arguments in place. The port must do the same.
+Next: cuda-anything port sklearn.manifold._mds:_smacof_single
+
+$ cuda-anything verify sklearn.manifold._mds:_smacof_single
+replayed 3/3 recorded call(s), 3/3 fresh input(s)
+largest float error: 2.15e-06 absolute, 3.85e-09 relative, over 26481624 values
+Note: the original rejects shuffled inputs here, so fresh inputs were made more gently: 3 by reordering rows (rows and columns together for square arrays).
+
+MATCH
+on NVIDIA GeForce RTX 4060
+
+$ cuda-anything bench sklearn.manifold._mds:_smacof_single
+case  input    original  port      speedup
+----  -------  --------  --------  -------
+0000  8.0 MB   1.36 s    164.9 ms  8.25x
+0001  25.8 MB  18.13 s   1.27 s    14.25x
+0002  72.0 MB  20.41 s   1.50 s    13.58x
+
+first port call: 388.7 ms (includes one-time setup)
+all 3 benched case(s): original 39.90 s, port 2.94 s, 13.57x
+The port wins at every recorded input size.
+
+$ cuda-anything enable sklearn.manifold._mds:_smacof_single && cuda-anything app -- python run.py
+Enabled sklearn.manifold._mds:_smacof_single. Add `import cuda_anything; cuda_anything.activate()` at the top of your entry point if it is not there yet.
+Next: cuda-anything app -- <command>   (times the whole program, startup included)
+whole program  best     worst
+-------------  -------  -------
+ports off      41.29 s  42.00 s
+ports on       5.21 s   5.24 s
+
+3 run(s) each, alternating. Run-to-run spread: up to 1.02x.
+The whole program is 7.92x faster with ports on.
+Program output: identical.
+
