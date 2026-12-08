@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cuda-anything"
+version = "0.1.0"
+description = "Move slow CPU code onto the GPU, one function at a time, checked against the original."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Abel Yagubyan" }]
+keywords = ["gpu", "cuda", "cupy", "numba", "performance", "porting", "testing"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering",
+  "Programming Language :: Python :: 3",
+]
+dependencies = ["numpy>=1.22"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+cuda-anything = "cuda_anything.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cuda_anything"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

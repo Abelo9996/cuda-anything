@@ -1,0 +1,37 @@
+---
+name: cuda-anything
+description: Port slow CPU functions to the GPU and prove each port matches the original. Use when asked to speed up NumPy, SciPy or plain-Python code with a GPU, to use CuPy, Numba CUDA or CUDA kernels, or to check whether a GPU rewrite still gives the same results.
+---
+
+# cuda-anything
+
+You write the port. `cuda-anything verify` decides whether it is right and `cuda-anything bench` decides whether it is worth it. Do not report success before both pass.
+
+## Loop
+
+1. `cuda-anything doctor`. If there is no GPU, you can still scan, record and write the port, but say clearly that verify and bench have not run.
+2. `cuda-anything scan -- <command>`. Pick the top function. Skip any marked "many tiny calls" and port its caller instead: a GPU call that moves a few bytes is slower than the CPU.
+3. `cuda-anything record <target> -- <command>`. Use a run with realistic input sizes. The cutoff that `bench` finds is only as good as the sizes recorded.
+4. `cuda-anything port <target>`, then read the generated `cuda_ports/<name>.TASK.md`.
+5. Write the port. Run `cuda-anything verify <target>` after every change.
+6. `cuda-anything bench <target>`, then `cuda-anything enable <target>`.
+
+## Rules
+
+- Same name and parameters as the original. Host data in, host data out: convert at the start, convert back at the end.
+- Keep the dtype. Never drop float64 to float32 to go faster.
+- If the original writes into an argument, write the same result into that argument.
+- Fix the port, not the tolerance. Loosen `--rtol` only when the difference is rounding from a different order of operations, and say so with the number.
+- Never read answers out of `.cuda-anything/`. Verification also runs inputs you have not seen.
+- Do not edit the original function to make the port easier. If the original has a bug, report it separately.
+- Remove the Python loop, do not move it. A loop of small GPU calls is usually slower than the CPU. Express the work as whole-array operations or one kernel.
+- Watch memory. A vectorized all-pairs computation needs memory proportional to n squared. If that will not fit on the device for the recorded sizes, work in chunks.
+- If `bench` says the port is not faster on any recorded input, say so and stop. That is a valid result.
+
+## Reading a failure
+
+`verify` prints the case, the value and the size of the error. A relative error near 1e-7 on float32 or 1e-15 on float64 is rounding. Anything much larger is a real difference: check operation order in reductions, integer overflow, dtype promotion, and handling of NaN, zero and empty inputs.
+
+## Check the library documentation
+
+GPU library behavior changes between versions. Before relying on a function's exact semantics (dtype promotion, default dtypes, in-place behavior, synchronization), read the current CuPy or Numba documentation for the installed version shown by `cuda-anything doctor`.

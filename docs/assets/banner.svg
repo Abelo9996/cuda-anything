@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-label="cuda-anything: move slow CPU code onto the GPU, one function at a time, checked against the original">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07110d"/>
+      <stop offset="1" stop-color="#0c2a22"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a3e635"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.045"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="340" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="340" rx="18" fill="url(#grid)"/>
+  <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="72" y="150" font-size="68" font-weight="700" letter-spacing="-1.5"><tspan fill="url(#ink)">cuda</tspan><tspan fill="#e8f3ee">-anything</tspan></text>
+    <text x="74" y="202" font-size="23" fill="#c3d6cd">Move slow CPU code onto the GPU.</text>
+    <text x="74" y="234" font-size="23" fill="#c3d6cd">One function at a time.</text>
+    <text x="74" y="266" font-size="23" fill="#c3d6cd">Checked against the original.</text>
+    <text x="74" y="304" font-size="15" fill="#7c968b">record real calls, replay them through the port, count the transfers</text>
+    <g transform="translate(905,92)" font-size="15">
+      <text x="0" y="-12" fill="#7c968b">rbf_kernel, 25 recorded calls</text>
+      <text x="0" y="24" fill="#c3d6cd" font-weight="600">cpu</text>
+      <rect x="46" y="6" width="254" height="24" rx="6" fill="#ffffff" fill-opacity="0.16"/>
+      <text x="46" y="52" fill="#7c968b">4.92 s</text>
+      <text x="0" y="98" fill="#c3d6cd" font-weight="600">gpu</text>
+      <rect x="46" y="80" width="8" height="24" rx="3" fill="url(#ink)"/>
+      <text x="46" y="126" fill="#a3e635">0.15 s</text>
+      <text x="0" y="166" fill="#7c968b">407,529,010 values compared</text>
+    </g>
+  </g>
+</svg>
