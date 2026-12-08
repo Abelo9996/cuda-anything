@@ -540,7 +540,7 @@ def cmd_enable(args, command) -> int:
         print(f"{target.file} is not importable as a module, so it cannot be switched at run time.", file=sys.stderr)
         return FAIL
     data = lock.read(target.root)
-    data["ports"][target.slug] = {
+    entry = {
         "spec": target.spec,
         "port": target.port_file.relative_to(target.root).as_posix(),
         "fingerprint": current,
@@ -557,6 +557,12 @@ def cmd_enable(args, command) -> int:
         "tolerance": {"rtol": args.rtol, "atol": args.atol},
         "enabled_at": time.strftime("%Y-%m-%d"),
     }
+    previous = data["ports"].get(target.slug, {})
+    # The app timing covers the active code, device and dispatch settings together.
+    runtime_fields = ("code_fingerprint", "device", "min_bytes", "mutates_arguments")
+    if any(previous.get(key) != entry[key] for key in runtime_fields):
+        data.pop("app", None)
+    data["ports"][target.slug] = entry
     lock.write(target.root, data)
     print(f"Enabled {target.spec}. Add `import cuda_anything; cuda_anything.activate()` at the top of your entry point if it is not there yet.")
     print("Next: cuda-anything app -- <command>   (times the whole program, startup included)")
@@ -569,6 +575,7 @@ def cmd_disable(args, command) -> int:
     if data["ports"].pop(target.slug, None) is None:
         print(f"{target.spec} was not enabled.")
         return OK
+    data.pop("app", None)
     lock.write(target.root, data)
     print(f"Disabled {target.spec}. The original runs again.")
     return OK
