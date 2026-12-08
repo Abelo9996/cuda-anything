@@ -5,8 +5,8 @@ version imported every installed one to look for a device. That cost about two
 seconds at startup, and on a Windows machine with both CuPy and PyTorch
 installed a verify run then ended with an access violation (the exact cause was
 not isolated). NVIDIA devices are now found through `nvidia-smi`, installed
-libraries through package metadata, and the Apple GPU from the operating
-system version.
+libraries through package metadata, and the Apple GPU through a separate PyTorch process when a command requests
+a device report. Application dispatch uses a cheap OS compatibility check.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 from importlib import metadata
 from typing import Optional
 
@@ -64,17 +65,26 @@ def _apple_chip() -> str:
 
 
 def _mps_expected() -> bool:
-    """PyTorch can reach the Apple GPU on Apple silicon from macOS 12.3 on.
-
-    Asking PyTorch itself would mean importing it in a child process, which
-    takes seconds every time a command starts. If a port then fails to reach the
-    GPU, it raises and the original function takes over.
-    """
+    """Fast compatibility hint for the first dispatch inside a user process."""
     try:
         major, minor = (int(part) for part in (platform.mac_ver()[0].split(".") + ["0"])[:2])
     except ValueError:
         return False
     return (major, minor) >= (12, 3)
+
+
+def _mps_available() -> bool:
+    """Probe outside the user process so diagnostic imports cannot affect a port."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", "import sys, torch; sys.exit(0 if torch.backends.mps.is_available() else 1)"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
 
 
 def describe(refresh: bool = False) -> dict:
@@ -86,7 +96,7 @@ def describe(refresh: bool = False) -> dict:
     smi = _smi()
     if smi:
         info.update(cuda=True, name=smi.split(",")[0].strip(), nvidia_smi=smi)
-    elif _apple_silicon() and "torch" in info["libraries"] and _mps_expected():
+    elif _apple_silicon() and "torch" in info["libraries"] and _mps_expected() and _mps_available():
         info.update(mps=True, name=f"{_apple_chip()} GPU (MPS)")
     _cached = info
     return info

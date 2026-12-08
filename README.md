@@ -139,7 +139,7 @@ That is what the agent gets to work with: which case, which value, by how much.
 | NVIDIA (CUDA) | Numba, raw CUDA kernels | a port is any Python function, so these work the same way. No example in this repository yet. |
 | Apple GPU | PyTorch | measured on an M4. float32 only, because the Apple backend has no float64. |
 
-cuda-anything itself never imports a GPU library. It finds NVIDIA devices through `nvidia-smi`, so the only GPU code in your process is the port you chose to enable.
+Device reports probe Apple MPS through PyTorch in a separate process. Your application uses a lightweight compatibility check on first dispatch. It finds NVIDIA devices through `nvidia-smi`, so the only GPU code in your process is the port you chose to enable.
 
 ## Limits
 

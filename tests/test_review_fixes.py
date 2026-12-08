@@ -154,3 +154,29 @@ def test_app_says_when_no_call_reached_a_port(project, good_port):
     (project.root / "plain.py").write_text("from mathlib.core import pairwise\nimport numpy as np\npairwise(np.ones((4, 4)), np.ones((2, 4)))\n")
     never = project.run("app", "--runs", "1", "--", sys.executable, "plain.py", env=FORCE)
     assert "never called `cuda_anything.activate()`" in never.stdout
+
+
+def test_device_report_requires_available_mps(monkeypatch):
+    from cuda_anything import devices
+
+    monkeypatch.setattr(devices, "_cached", None)
+    monkeypatch.delenv("CUDA_ANYTHING_FORCE_DEVICE", raising=False)
+    monkeypatch.setattr(devices.shutil, "which", lambda _: None)
+    monkeypatch.setattr(devices, "_smi", lambda: None)
+    monkeypatch.setattr(devices, "_apple_silicon", lambda: True)
+    monkeypatch.setattr(devices, "_libraries", lambda: {"torch": "test"})
+    monkeypatch.setattr(devices, "_mps_expected", lambda: True)
+    monkeypatch.setattr(devices, "_apple_chip", lambda: "fixture")
+    calls = []
+
+    def probe():
+        calls.append(True)
+        return len(calls) == 2
+
+    monkeypatch.setattr(devices, "_mps_available", probe)
+    assert devices.usable()
+    assert calls == []
+    assert devices.describe()["mps"] is False
+    assert devices.describe()["mps"] is False
+    assert len(calls) == 1
+    assert devices.describe(refresh=True)["mps"] is True
