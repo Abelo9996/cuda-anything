@@ -171,6 +171,12 @@ def activate(root=None) -> bool:
                 port.broken = "stale: the original or the port changed after it was verified"
         except Exception as error:
             port.broken = f"stale check failed: {type(error).__name__}: {error}"
+        main_file = getattr(sys.modules.get("__main__"), "__file__", None)
+        try:
+            if main_file and Path(main_file).resolve() == target.file.resolve():
+                port.broken = "the function is defined in the script being run; move it into a module to switch it"
+        except OSError:
+            pass
         loaded = sys.modules.get(target.module)
         if loaded is not None:
             try:

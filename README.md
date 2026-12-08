@@ -105,7 +105,7 @@ Both columns are true and the gap between them matters. `bench` times the functi
 ## What makes a GPU port different to check
 
 - **Floats are not bit-identical.** A GPU sums in a different order and rounds differently. Floats are compared within a tolerance that depends on the dtype (float32: `rtol 1e-4`, float64: `rtol 1e-9`, both adjustable) and the largest error seen is reported. Integers, booleans, shapes, dtypes, structure, and NaN and infinity positions must match exactly. A port that returns float32 where the original returned float64 fails.
-- **Transfers can eat the gain.** Ports take host data and return host data, so every benchmark includes copying to the GPU and back. `bench` finds the input size below which the CPU is faster, and the switch uses it: small inputs stay on the CPU.
+- **Transfers can eat the gain.** Ports take host data and return host data, so every benchmark includes copying to the GPU and back. A port has to save at least 10% to count as faster, so timing noise cannot win. `bench` finds the input size below which the CPU is faster, and the switch uses it: small inputs stay on the CPU.
 - **A port can cheat.** After the recorded calls, `verify` runs them again with shuffled array contents and asks the original for the answer on the spot. A port that memorized recorded outputs fails here.
 - **In-place effects count.** If the original writes into an argument, the port must leave that argument in the same state.
 - **Not every machine has the GPU.** With no GPU the original runs. If a port raises at run time (out of GPU memory, for example) the original takes over with one warning. For functions that write into their arguments the error is raised instead, because the arguments may be half written.
@@ -145,7 +145,7 @@ cuda-anything itself never imports a GPU library. It finds NVIDIA devices throug
 
 - Python only: NumPy, SciPy and plain-Python functions.
 - It checks what your program exercised while recording, plus the shuffled replays. Inputs of a kind that never occurred are not covered.
-- Functions must be deterministic and return picklable values. Methods work when the instance can be pickled, and the whole object is compared after the call. Generators and async functions are not supported.
+- Functions must be deterministic and return picklable values. Methods and class methods work when the instance can be pickled, and the whole object is compared after the call. Generators, async functions and decorated functions are refused: port an undecorated helper instead.
 - Ports are host-in, host-out. Keeping data on the GPU across several ported functions is not supported yet, so port the function that contains the loop, not the small ones inside it.
 - Recorded cases can be large and stay out of version control by default. `record --max-gb` caps them.
 - The size cutoff is measured on the machine that ran `bench`. Run `bench` and `enable` again on the machine that will run the code.

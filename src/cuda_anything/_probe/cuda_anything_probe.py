@@ -165,9 +165,11 @@ class Recorder(object):
                 "nbytes": _nbytes(pending["objects"]),
             }
             path = os.path.join(self.cases_dir, "%04d.pkl" % pending["slot"])
-            with open(path + ".tmp", "wb") as handle:
+            temporary = "%s.%d.tmp" % (path, threading.get_ident())
+            with open(temporary, "wb") as handle:
                 pickle.dump(case, handle, protocol=4)
-            os.replace(path + ".tmp", path)
+            with self.lock:  # two threads can draw the same slot: the last complete file wins
+                os.replace(temporary, path)
         except Exception as error:
             self._skip(type(error).__name__)
 

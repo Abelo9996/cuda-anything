@@ -117,6 +117,7 @@ def cmd_record(args, command) -> int:
         print("usage: cuda-anything record <target> -- <the command that runs your program>", file=sys.stderr)
         return USAGE
     target = _target(args)
+    load_original(target)  # refuses decorated functions, generators and async functions before any work is done
     out = target.state_dir
     if target.cases_dir.exists():
         shutil.rmtree(target.cases_dir)
@@ -273,6 +274,9 @@ def _print_verify(report) -> None:
             print(f"    {diff}")
     if len(report.failures) > 5:
         print(f"\n  ... {len(report.failures) - 5} more failing case(s)")
+    if report.cases and report.fresh_run == 0 and not report.failures:
+        print("Note: no fresh inputs could be built, because the recorded calls hold no arrays to shuffle.")
+        print("The port was checked against the recorded answers only.")
 
 
 def cmd_verify(args, command) -> int:

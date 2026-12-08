@@ -5,8 +5,8 @@ version imported every installed one to look for a device. That cost about two
 seconds at startup, and on a Windows machine with both CuPy and PyTorch
 installed a verify run then ended with an access violation (the exact cause was
 not isolated). NVIDIA devices are now found through `nvidia-smi`, installed
-libraries through package metadata, and the Apple GPU through a short child
-process.
+libraries through package metadata, and the Apple GPU from the operating
+system version.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ import os
 import platform
 import shutil
 import subprocess
-import sys
 from importlib import metadata
 from typing import Optional
 
@@ -64,17 +63,18 @@ def _apple_chip() -> str:
         return "Apple silicon"
 
 
-def _mps_in_child() -> bool:
+def _mps_expected() -> bool:
+    """PyTorch can reach the Apple GPU on Apple silicon from macOS 12.3 on.
+
+    Asking PyTorch itself would mean importing it in a child process, which
+    takes seconds every time a command starts. If a port then fails to reach the
+    GPU, it raises and the original function takes over.
+    """
     try:
-        out = subprocess.run(
-            [sys.executable, "-c", "import torch; print(int(torch.backends.mps.is_available()))"],
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        return out.returncode == 0 and out.stdout.strip().endswith("1")
-    except (OSError, subprocess.SubprocessError):
+        major, minor = (int(part) for part in (platform.mac_ver()[0].split(".") + ["0"])[:2])
+    except ValueError:
         return False
+    return (major, minor) >= (12, 3)
 
 
 def describe(refresh: bool = False) -> dict:
@@ -86,7 +86,7 @@ def describe(refresh: bool = False) -> dict:
     smi = _smi()
     if smi:
         info.update(cuda=True, name=smi.split(",")[0].strip(), nvidia_smi=smi)
-    elif _apple_silicon() and "torch" in info["libraries"] and _mps_in_child():
+    elif _apple_silicon() and "torch" in info["libraries"] and _mps_expected():
         info.update(mps=True, name=f"{_apple_chip()} GPU (MPS)")
     _cached = info
     return info
@@ -113,4 +113,4 @@ def usable() -> bool:
         return has_gpu()
     if shutil.which("nvidia-smi"):
         return _smi() is not None
-    return _apple_silicon() and "torch" in _libraries()
+    return _apple_silicon() and "torch" in _libraries() and _mps_expected()

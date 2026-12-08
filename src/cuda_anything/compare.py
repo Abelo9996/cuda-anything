@@ -77,11 +77,26 @@ def _compare_arrays(expected: np.ndarray, actual: Any, tol: Tolerance, where: st
         return [Diff(where, "the port returned a device array", f"{type(actual).__module__}.{type(actual).__name__}; return host data like the original does")]
     if not isinstance(actual, np.ndarray):
         return [Diff(where, "type differs", f"expected numpy.ndarray, got {type(actual).__name__}")]
+    if type(expected) is not type(actual):
+        return [Diff(where, "type differs", f"expected {type(expected).__name__}, got {type(actual).__name__}")]
     if expected.dtype != actual.dtype:
         return [Diff(where, "dtype differs", f"expected {expected.dtype}, got {actual.dtype}")]
     if expected.shape != actual.shape:
         return [Diff(where, "shape differs", f"expected {expected.shape}, got {actual.shape}")]
+    if isinstance(expected, np.ma.MaskedArray):
+        if not np.array_equal(np.ma.getmaskarray(expected), np.ma.getmaskarray(actual)):
+            return [Diff(where, "masks differ")]
+        return _compare_arrays(np.asarray(expected.filled(0)), np.asarray(actual.filled(0)), tol, where, stats)
+    if type(expected) is not np.ndarray:
+        expected, actual = np.asarray(expected), np.asarray(actual)
     kind = expected.dtype.kind
+    if expected.dtype.names:  # structured: compare field by field, so float fields get a tolerance
+        diffs = []
+        for name in expected.dtype.names:
+            diffs.extend(_compare_arrays(np.asarray(expected[name]), np.asarray(actual[name]), tol, f"{where}[{name!r}]", stats))
+        return diffs
+    if kind == "c":  # NaN in one part must not hide a difference in the other
+        return _compare_arrays(expected.real, actual.real, tol, where + ".real", stats) + _compare_arrays(expected.imag, actual.imag, tol, where + ".imag", stats)
     if kind not in "fc":
         stats.exact += int(expected.size)
         if kind == "O":
@@ -93,6 +108,8 @@ def _compare_arrays(expected: np.ndarray, actual: Any, tol: Tolerance, where: st
                     break
             return diffs
         equal = expected == actual
+        if kind in "mM":  # two missing dates are the same answer
+            equal = equal | (np.isnat(expected) & np.isnat(actual))
         if not np.all(equal):
             bad = int(np.size(equal) - np.count_nonzero(equal))
             first = np.unravel_index(int(np.argmin(equal)), expected.shape) if expected.ndim else ()
@@ -135,9 +152,23 @@ def _compare_arrays(expected: np.ndarray, actual: Any, tol: Tolerance, where: st
     return []
 
 
+_active: set = set()  # pairs being compared right now, so an object graph with a cycle ends
+
+
 def compare(expected: Any, actual: Any, tol: Tolerance = Tolerance(), where: str = "result", stats: Optional[Stats] = None) -> list:
     """Return a list of differences. An empty list means the values match."""
     stats = stats if stats is not None else Stats()
+    pair = (id(expected), id(actual))
+    if pair in _active:
+        return []
+    _active.add(pair)
+    try:
+        return _compare(expected, actual, tol, where, stats)
+    finally:
+        _active.discard(pair)
+
+
+def _compare(expected: Any, actual: Any, tol: Tolerance, where: str, stats: Stats) -> list:
     if isinstance(expected, np.ndarray):
         return _compare_arrays(expected, actual, tol, where, stats)
     if _is_device_array(actual):
@@ -193,8 +224,17 @@ def compare(expected: Any, actual: Any, tol: Tolerance = Tolerance(), where: str
         return compare(expected.get_state(legacy=False), actual.get_state(legacy=False), tol, where + " (random state)", stats)
     if isinstance(expected, np.random.Generator):
         return compare(expected.bit_generator.state, actual.bit_generator.state, tol, where + " (random state)", stats)
-    if hasattr(expected, "__dict__") and not callable(expected):
-        return compare(vars(expected), vars(actual), tol, where + ".__dict__", stats)
+    if not isinstance(expected, type):
+        state = dict(vars(expected)) if hasattr(expected, "__dict__") else {}
+        other = dict(vars(actual)) if hasattr(actual, "__dict__") else {}
+        for klass in type(expected).__mro__:
+            for slot in getattr(klass, "__slots__", ()) or ():
+                if isinstance(slot, str) and hasattr(expected, slot):
+                    state[slot] = getattr(expected, slot)
+                if isinstance(slot, str) and hasattr(actual, slot):
+                    other[slot] = getattr(actual, slot)
+        if state or other:
+            return compare(state, other, tol, where + ".__dict__", stats)
     try:
         same = expected == actual
         if isinstance(same, (bool, np.bool_)):

@@ -95,18 +95,21 @@ def _time(function, case: Case, budget: float, max_runs: int) -> float:
     return best
 
 
+MARGIN = 0.9  # the port has to save at least 10% of the time, or timing noise could "win"
+
+
 def choose_cutoff(rows: list) -> tuple:
     """Pick the input size from which the port should take over. Returns (min_bytes, never)."""
     if not rows:
         return 0, True
     sizes = sorted({row.nbytes for row in rows})
-    best_total = sum(row.original for row in rows)  # never use the port
-    best = None
+    original_total = sum(row.original for row in rows)
+    best_total, best = original_total, None
     for cutoff in sizes:
         total = sum(row.port if row.nbytes >= cutoff else row.original for row in rows)
         if total < best_total:
             best_total, best = total, cutoff
-    if best is None:
+    if best is None or best_total > MARGIN * original_total:
         return 0, True
     return (0 if best == sizes[0] else best), False
 

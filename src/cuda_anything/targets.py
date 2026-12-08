@@ -70,7 +70,8 @@ def resolve(spec: str, root: Path) -> Target:
         file = (root / left).resolve()
         if not file.is_file():
             raise TargetError(f"{file} does not exist.")
-        for base in _search_bases(root):
+        bases = [root] if (root / "src" / "__init__.py").is_file() else _search_bases(root)  # src/ may itself be the package
+        for base in bases:
             try:
                 rel = file.relative_to(base)
             except ValueError:
@@ -180,19 +181,43 @@ def load_module(target: Target):
 
 
 def get_attr(module, qualname: str):
-    obj = module
-    for part in qualname.split("."):
+    """The plain function behind a name: unwraps our own dispatcher, classmethods and staticmethods."""
+    parts = qualname.split(".")
+    owner = module
+    for part in parts[:-1]:
         if part == "<locals>":
             raise TargetError("functions defined inside other functions cannot be loaded for replay")
-        obj = getattr(obj, part)
+        owner = getattr(owner, part)
+    raw = owner.__dict__.get(parts[-1]) if isinstance(owner, type) else None
+    obj = raw.__func__ if isinstance(raw, (classmethod, staticmethod)) else getattr(owner, parts[-1])
     return getattr(obj, "__cuda_anything_original__", obj)
+
+
+CO_GENERATOR, CO_COROUTINE, CO_ASYNC_GENERATOR = 0x20, 0x80, 0x200
 
 
 def load_original(target: Target):
     try:
-        return get_attr(load_module(target), target.qualname)
+        function = get_attr(load_module(target), target.qualname)
     except AttributeError as error:
         raise TargetError(f"cannot load `{target.spec}`: {error}") from error
+    code = getattr(function, "__code__", None)
+    if code is None:
+        raise TargetError(f"`{target.spec}` is not a plain Python function.")
+    if code.co_flags & (CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR):
+        raise TargetError(f"`{target.spec}` is a generator or an async function. Those cannot be ported yet.")
+    try:
+        same_file = Path(code.co_filename).resolve() == target.file.resolve()
+    except OSError:
+        same_file = False
+    if getattr(function, "__wrapped__", None) is not None or code.co_name != target.name or not same_file:
+        # The recorder sees the inner function, the running program calls the decorated one.
+        # A port would replace the decorator too and silently change results.
+        raise TargetError(
+            f"`{target.spec}` is wrapped by a decorator. A port would bypass the decorator, so it is refused. "
+            "Port an undecorated helper that the decorated function calls instead."
+        )
+    return function
 
 
 def load_port(target: Target):

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.1
+
+Fixes from an independent review, each with a regression test:
+
+- A decorated function is refused as a target. Its port verified, then replaced the decorator at run time and returned different results.
+- The shuffled re-check now works for arrays that are not C-ordered. It was silently a no-op for them, so a port that memorized answers could pass.
+- The shuffled re-check reaches arrays held inside objects, and `verify` says so when a call has nothing to shuffle.
+- A port has to save at least 10% to count as faster. Timing noise could let a port that only calls the original win.
+- Class methods can be recorded, verified and ported.
+- Recording from several threads no longer mixes up or loses cases.
+- A function defined in the script being run is reported as not switchable instead of silently never being used. `src/` used as a package resolves correctly.
+- Comparison: masked arrays compare their masks, complex numbers compare both parts when one is NaN, missing dates match, structured arrays get float tolerance per field, object graphs with cycles end, and objects with `__slots__` or `__call__` compare by content.
+- Generators and async functions are refused up front.
+- GPU detection on Apple silicon no longer starts a child process, which made every command slow.
+
 ## 0.4.0
 
 - `go --agent "<command>" -- <program>`: the whole loop in one command. A coding agent writes the port, `verify` judges it, and a rejected port goes back to the agent with the exact mismatch. Stops if the agent touches the original function.

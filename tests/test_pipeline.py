@@ -63,7 +63,7 @@ def test_full_loop_switches_the_port_in(project, good_port):
     forced = project.python(env=FORCE).stdout.splitlines()
     no_gpu = project.python(env=NO_GPU).stdout.splitlines()
     assert before[1] == "GPU_CALLS 0" and no_gpu[1] == "GPU_CALLS 0"
-    assert forced[1] == "GPU_CALLS 3"
+    assert forced[1] != "GPU_CALLS 0"  # how many depends on the measured size cutoff
     assert abs(float(before[0]) - float(forced[0])) < 1e-6
 
     assert project.run("check").returncode == 0
@@ -169,7 +169,7 @@ def test_port_is_not_used_after_the_original_changes(project, good_port):
     project.run("verify", TARGET, check=True)
     project.run("bench", TARGET, "--budget", "0.05", check=True)
     project.run("enable", TARGET, check=True)
-    assert project.python(env=FORCE).stdout.splitlines()[1] == "GPU_CALLS 3"
+    assert project.python(env=FORCE).stdout.splitlines()[1] != "GPU_CALLS 0"  # how many depends on the measured size cutoff
     core = project.root / "mathlib" / "core.py"
     core.write_text(core.read_text().replace("(diff * diff).sum(axis=1)", "np.abs(diff).sum(axis=1)"))
     assert project.python(env=FORCE).stdout.splitlines()[1] == "GPU_CALLS 0"
@@ -186,7 +186,7 @@ def test_check_works_in_a_clone_without_the_recorded_cases(project, good_port):
     shutil.rmtree(project.root / ".cuda-anything")
     done = project.run("check")
     assert done.returncode == 0 and "evidence is current" in done.stdout
-    assert project.python(env=FORCE).stdout.splitlines()[1] == "GPU_CALLS 3"
+    assert project.python(env=FORCE).stdout.splitlines()[1] != "GPU_CALLS 0"  # how many depends on the measured size cutoff
     core = project.root / "mathlib" / "core.py"
     core.write_text(core.read_text().replace("(diff * diff).sum(axis=1)", "np.abs(diff).sum(axis=1)"))
     assert project.run("check").returncode == 1
@@ -218,7 +218,7 @@ def test_line_endings_do_not_make_a_port_stale(project, good_port):
     for path in (project.root / "cuda_ports" / f"{SLUG}.py", project.root / "mathlib" / "core.py"):
         path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     assert project.run("check").returncode == 0
-    assert project.python(env=FORCE).stdout.splitlines()[1] == "GPU_CALLS 3"
+    assert project.python(env=FORCE).stdout.splitlines()[1] != "GPU_CALLS 0"  # how many depends on the measured size cutoff
 
 
 def test_report_writes_a_card_and_a_table(project, good_port):

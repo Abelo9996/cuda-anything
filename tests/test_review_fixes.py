@@ -1,0 +1,140 @@
+"""Regression tests for bugs found by an independent review."""
+
+import json
+import sys
+
+import numpy as np
+
+from conftest import needs_recording
+from cuda_anything.bench import Row, choose_cutoff
+from cuda_anything.compare import compare
+
+FORCE = {"CUDA_ANYTHING_FORCE_DEVICE": "1"}
+
+
+def test_port_within_timing_noise_does_not_win():
+    rows = [Row("0000", 100, 1.00, 0.97), Row("0001", 1000, 2.00, 1.95)]
+    assert choose_cutoff(rows) == (0, True)
+    assert choose_cutoff([Row("0000", 100, 1.00, 0.50)]) == (0, False)
+
+
+def test_complex_nan_does_not_hide_a_difference():
+    assert compare(np.array([complex(1, np.nan)]), np.array([complex(999, np.nan)])) != []
+    assert compare(np.array([complex(1, np.nan)]), np.array([complex(1, np.nan)])) == []
+
+
+def test_masked_arrays_compare_their_masks():
+    a = np.ma.array([1.0, 2.0, 3.0], mask=[0, 1, 0])
+    assert compare(a, a.copy()) == []
+    assert compare(a, np.ma.array([1.0, 2.0, 3.0], mask=[0, 0, 1])) != []
+    assert compare(a, np.array([1.0, 2.0, 3.0])) != []
+
+
+def test_missing_dates_and_structured_floats_compare_by_value():
+    dates = np.array(["2020-01-01", "NaT"], dtype="datetime64[D]")
+    assert compare(dates, dates.copy()) == []
+    table = np.zeros(3, dtype=[("x", "f8"), ("n", "i4")])
+    close = table.copy()
+    close["x"] += 1e-13
+    assert compare(table, close) == []
+    assert compare(table, np.ones(3, dtype=table.dtype)) != []
+
+
+def test_objects_with_cycles_slots_and_call_compare_by_content():
+    class Node:
+        def __init__(self):
+            self.kids, self.parent = [], None
+
+    def tree():
+        root = Node()
+        child = Node()
+        child.parent = root
+        root.kids.append(child)
+        return root
+
+    assert compare(tree(), tree()) == []
+
+    class Gain:
+        __slots__ = ("factor",)
+
+        def __init__(self, factor):
+            self.factor = factor
+
+        def __call__(self, x):
+            return x * self.factor
+
+    assert compare(Gain(2.0), Gain(2.0)) == []
+    assert compare(Gain(2.0), Gain(3.0)) != []
+
+
+@needs_recording
+def test_decorated_and_generator_targets_are_refused(project):
+    core = project.root / "mathlib" / "core.py"
+    core.write_text(
+        core.read_text()
+        + "\n\nimport functools\n\n\ndef nonneg(fn):\n    @functools.wraps(fn)\n    def inner(x):\n        return fn(np.clip(x, 0, None))\n    return inner\n\n\n"
+        "@nonneg\ndef root(x):\n    return np.sqrt(x)\n\n\ndef stream(x):\n    yield x\n"
+    )
+    decorated = project.run("record", "mathlib.core:root", "--", sys.executable, "main.py")
+    assert decorated.returncode == 2 and "wrapped by a decorator" in decorated.stderr
+    generator = project.run("record", "mathlib.core:stream", "--", sys.executable, "main.py")
+    assert generator.returncode == 2 and "generator" in generator.stderr
+
+
+@needs_recording
+def test_memorizing_port_is_caught_for_fortran_ordered_inputs(project):
+    (project.root / "mathlib" / "core.py").write_text(
+        "import numpy as np\n\n\ndef energy(x, k):\n    out = np.empty_like(x)\n    for i in range(x.shape[0]):\n        out[i] = x[i] * x[i] * k\n    return out\n"
+    )
+    (project.root / "main.py").write_text(
+        "import numpy as np\nfrom mathlib.core import energy\n\nrng = np.random.default_rng(0)\nfor n in (4, 16, 64):\n    energy(rng.normal(size=(8, n)).T, 0.5)\n"
+    )
+    project.run("record", "mathlib.core:energy", "--", sys.executable, "main.py", check=True)
+    project.write_port("mathlib_core_energy", """
+        import pathlib, pickle
+        import numpy as np
+        _memo = {}
+        for path in pathlib.Path(".cuda-anything/targets/mathlib_core_energy/cases").glob("*.pkl"):
+            case = pickle.loads(path.read_bytes())
+            _memo[pickle.loads(case["args"])["x"].tobytes()] = pickle.loads(case["ret"])
+        def energy(x, k):
+            return _memo.get(x.tobytes(), np.full(x.shape, -1.0)).copy()
+    """)
+    done = project.run("verify", "mathlib.core:energy", "--json")
+    report = json.loads(done.stdout)
+    assert done.returncode == 1
+    assert report["passed"] == 3 and report["fresh_inputs_run"] == 3 and report["fresh_inputs_passed"] == 0
+
+
+@needs_recording
+def test_classmethod_targets_verify(project):
+    (project.root / "mathlib" / "core.py").write_text(
+        "import numpy as np\n\n\nclass Grid:\n    scale = 2.0\n\n    @classmethod\n    def blend(cls, a, b):\n"
+        "        out = np.empty_like(a)\n        for i in range(a.shape[0]):\n            out[i] = (a[i] + b[i]) * cls.scale\n        return out\n"
+    )
+    (project.root / "main.py").write_text(
+        "import numpy as np\nfrom mathlib.core import Grid\n\nrng = np.random.default_rng(0)\nfor n in (4, 16, 64):\n    Grid.blend(rng.normal(size=n), rng.normal(size=n))\n"
+    )
+    project.run("record", "mathlib.core:Grid.blend", "--", sys.executable, "main.py", check=True)
+    project.run("port", "mathlib.core:Grid.blend", check=True)
+    stub = (project.root / "cuda_ports" / "mathlib_core_Grid_blend.py").read_text()
+    assert "def blend(cls, a, b)" in stub
+    project.write_port("mathlib_core_Grid_blend", """
+        def blend(cls, a, b):
+            return (a + b) * cls.scale
+    """)
+    done = project.run("verify", "mathlib.core:Grid.blend")
+    assert done.returncode == 0 and "MATCH" in done.stdout
+
+
+@needs_recording
+def test_verify_says_when_no_fresh_input_could_be_built(project):
+    (project.root / "mathlib" / "core.py").write_text("def decay(n, rate):\n    total = 0.0\n    for i in range(n):\n        total += rate ** i\n    return total\n")
+    (project.root / "main.py").write_text("from mathlib.core import decay\n\nfor n in (10, 100, 1000):\n    decay(n, 0.9)\n")
+    project.run("record", "mathlib.core:decay", "--", sys.executable, "main.py", check=True)
+    project.write_port("mathlib_core_decay", """
+        def decay(n, rate):
+            return (1 - rate ** n) / (1 - rate)
+    """)
+    done = project.run("verify", "mathlib.core:decay", "--rtol", "1e-9")
+    assert "no fresh inputs could be built" in done.stdout

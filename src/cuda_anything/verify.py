@@ -36,6 +36,7 @@ class VerifyReport:
     fresh_run: int = 0
     fresh_passed: int = 0
     fresh_skipped: int = 0
+    fresh_unavailable: int = 0
     failures: list = field(default_factory=list)
     stats: Stats = field(default_factory=Stats)
     mutates: bool = False
@@ -56,6 +57,7 @@ class VerifyReport:
             "fresh_inputs_run": self.fresh_run,
             "fresh_inputs_passed": self.fresh_passed,
             "fresh_inputs_skipped": self.fresh_skipped,
+            "fresh_inputs_unavailable": self.fresh_unavailable,
             "max_abs_error": self.stats.max_abs,
             "max_rel_error": self.stats.max_rel,
             "floats_compared": self.stats.floats,
@@ -111,23 +113,35 @@ def _diff_call(expected_ret, expected_after: dict, got_ret, got_after: dict, tol
 
 
 def _shuffled(case: Case, seed: int) -> Optional[dict]:
-    """The same call with every array's values shuffled: same shapes and dtypes, new data."""
+    """The same call with every array's values shuffled: same shapes and dtypes, new data.
+
+    Arrays are looked for in containers and inside objects (a method's `self`).
+    Returns None when the call holds no array that can be shuffled.
+    """
     objects = case.fresh_args()
     rng = np.random.default_rng(seed)
     changed = False
+    seen = set()
 
     def visit(value, depth=0):
         nonlocal changed
-        if isinstance(value, np.ndarray) and value.size > 1 and value.dtype.kind in "fciub" and value.flags.writeable:
-            flat = value.reshape(-1)
-            flat[:] = flat[rng.permutation(flat.size)]
-            changed = True
-        elif depth < 4 and isinstance(value, dict):
+        if id(value) in seen or depth > 5:
+            return
+        seen.add(id(value))
+        if isinstance(value, np.ndarray):
+            if value.size > 1 and value.dtype.kind in "fciub" and value.flags.writeable:
+                # Assign through the array itself. reshape(-1) copies arrays that are not C-ordered,
+                # and the shuffle would then be written to a temporary.
+                value[...] = rng.permutation(value.ravel()).reshape(value.shape)
+                changed = True
+        elif isinstance(value, dict):
             for item in value.values():
                 visit(item, depth + 1)
-        elif depth < 4 and isinstance(value, (list, tuple)):
+        elif isinstance(value, (list, tuple)):
             for item in value:
                 visit(item, depth + 1)
+        elif hasattr(value, "__dict__") and not isinstance(value, type) and not callable(value):
+            visit(vars(value), depth + 1)
 
     visit(objects)
     return objects if changed else None
@@ -174,6 +188,7 @@ def verify(target: Target, tol: Tolerance = Tolerance(), fresh_inputs: bool = Tr
             seed = 1000 + position
             first = _shuffled(case, seed)
             if first is None:
+                report.fresh_unavailable += 1  # nothing in this call can be shuffled
                 continue
             try:
                 expected_ret, expected_after = _outcome(original, case, first)
