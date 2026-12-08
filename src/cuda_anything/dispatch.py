@@ -188,6 +188,19 @@ def activate(root=None) -> bool:
     if by_module:
         sys.meta_path.insert(0, _Finder(by_module))
     _state.update(root=found, active=True, reason="")
+    report = os.environ.get("CUDA_ANYTHING_STATUS_FILE")
+    if report:
+        import atexit
+        import json
+
+        def _write_status() -> None:
+            try:
+                with open(report, "w") as handle:
+                    json.dump(status(), handle)
+            except OSError:
+                pass
+
+        atexit.register(_write_status)
     return bool(_state["ports"])
 
 

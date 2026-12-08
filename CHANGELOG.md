@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- `app` tells you when no call reached a port (no GPU, `activate()` missing, inputs below the cutoff) instead of reporting a meaningless timing, and exits non-zero.
+- `go` prefers functions whose calls are long enough to be worth a trip to the GPU.
+- `SECURITY.md` and an issue template.
+
 ## 0.4.1
 
 Fixes from an independent review, each with a regression test:

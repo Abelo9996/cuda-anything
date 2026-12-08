@@ -70,7 +70,8 @@ def pick_target(command: list, root: Path, say) -> str:
     candidates, _ = rank(out, root)
     if not candidates:
         raise TargetError("the scan found no function of this project to port")
-    best = next((c for c in candidates if "tiny calls" not in c.hint), candidates[0])
+    # Prefer a function whose calls are long enough to be worth a trip to the GPU.
+    best = next((c for c in candidates if not c.hint), None) or next((c for c in candidates if "tiny calls" not in c.hint), candidates[0])
     say(f"scan: {best.spec} takes {best.share:.0%} of the run ({best.calls} calls)")
     return best.spec
 

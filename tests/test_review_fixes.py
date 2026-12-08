@@ -138,3 +138,19 @@ def test_verify_says_when_no_fresh_input_could_be_built(project):
     """)
     done = project.run("verify", "mathlib.core:decay", "--rtol", "1e-9")
     assert "no fresh inputs could be built" in done.stdout
+
+
+@needs_recording
+def test_app_says_when_no_call_reached_a_port(project, good_port):
+    target, slug = "mathlib.core:pairwise", "mathlib_core_pairwise"
+    project.record(target)
+    project.write_port(slug, good_port)
+    project.run("verify", target, check=True)
+    project.run("bench", target, "--budget", "0.05", check=True)
+    project.run("enable", target, check=True)
+    no_gpu = project.run("app", "--runs", "1", "--", sys.executable, "main.py", env={"CUDA_ANYTHING_FORCE_DEVICE": "0"})
+    assert no_gpu.returncode == 1
+    assert "No call reached a port" in no_gpu.stdout and "no GPU on this machine" in no_gpu.stdout
+    (project.root / "plain.py").write_text("from mathlib.core import pairwise\nimport numpy as np\npairwise(np.ones((4, 4)), np.ones((2, 4)))\n")
+    never = project.run("app", "--runs", "1", "--", sys.executable, "plain.py", env=FORCE)
+    assert "never called `cuda_anything.activate()`" in never.stdout
