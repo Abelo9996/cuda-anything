@@ -149,7 +149,7 @@ def cmd_record(args, command) -> int:
         json.dumps(
             {
                 "spec": target.spec,
-                "file": str(target.file.relative_to(target.root)),
+                "file": target.file.relative_to(target.root).as_posix(),
                 "qualname": target.qualname,
                 "calls_seen": calls,
                 "seconds_in_function": seconds,
@@ -418,7 +418,7 @@ def cmd_enable(args, command) -> int:
     data = lock.read(target.root)
     data["ports"][target.slug] = {
         "spec": target.spec,
-        "port": str(target.port_file.relative_to(target.root)),
+        "port": target.port_file.relative_to(target.root).as_posix(),
         "fingerprint": current,
         "code_fingerprint": code_fingerprint(target),
         "min_bytes": benched.get("min_bytes") or 0,

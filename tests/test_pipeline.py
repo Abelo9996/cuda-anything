@@ -207,3 +207,15 @@ def test_app_times_the_whole_program_both_ways(project, good_port):
     result = json.loads(done.stdout)
     assert len(result["original_seconds"]) == 1 and len(result["ported_seconds"]) == 1
     assert result["exit_codes"] == [0]
+
+
+def test_line_endings_do_not_make_a_port_stale(project, good_port):
+    project.record(TARGET)
+    project.write_port(SLUG, good_port)
+    project.run("verify", TARGET, check=True)
+    project.run("bench", TARGET, "--budget", "0.05", check=True)
+    project.run("enable", TARGET, check=True)
+    for path in (project.root / "cuda_ports" / f"{SLUG}.py", project.root / "mathlib" / "core.py"):
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert project.run("check").returncode == 0
+    assert project.python(env=FORCE).stdout.splitlines()[1] == "GPU_CALLS 3"

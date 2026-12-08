@@ -74,9 +74,7 @@ class VerifyReport:
 def fingerprint(target: Target, cases: list, tol: Tolerance) -> str:
     """Changes when the original, the port, the recorded cases or the tolerance change."""
     digest = hashlib.sha256()
-    digest.update(function_source(target.file, target.qualname).encode())
-    digest.update(b"\0")
-    digest.update(target.port_file.read_bytes() if target.port_file.is_file() else b"")
+    digest.update(_source_bytes(target))
     digest.update(b"\0")
     for case in cases:
         digest.update(case.sha256().encode())
@@ -84,13 +82,20 @@ def fingerprint(target: Target, cases: list, tol: Tolerance) -> str:
     return digest.hexdigest()
 
 
+def _source_bytes(target: Target) -> bytes:
+    """The original function and the port, with line endings normalized.
+
+    Git checks files out with CRLF on Windows. Without this, a port verified on
+    one system would look changed on another.
+    """
+    original = function_source(target.file, target.qualname).replace("\r\n", "\n").encode()
+    port = target.port_file.read_bytes().replace(b"\r\n", b"\n") if target.port_file.is_file() else b""
+    return original + b"\0" + port
+
+
 def code_fingerprint(target: Target) -> str:
     """Only the original function and the port file. Cheap enough to check every time the app starts."""
-    digest = hashlib.sha256()
-    digest.update(function_source(target.file, target.qualname).encode())
-    digest.update(b"\0")
-    digest.update(target.port_file.read_bytes() if target.port_file.is_file() else b"")
-    return digest.hexdigest()
+    return hashlib.sha256(_source_bytes(target)).hexdigest()
 
 
 def _outcome(function, case: Case, objects: dict):
