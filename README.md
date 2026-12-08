@@ -17,7 +17,7 @@ A coding agent can write a GPU version of your function in a minute. Whether it 
 
 **cuda-anything checks it.** It finds the function worth porting, records how the original really behaves, replays those calls through the port, times both with transfers included, and only then switches the port in. On a machine without a GPU the original keeps running.
 
-<p align="center"><img src="docs/assets/demo.svg" alt="cuda-anything scan, record, verify, bench and app on the nbody example, on an NVIDIA RTX 4060" width="760"></p>
+<p align="center"><img src="docs/assets/demo.gif" alt="cuda-anything scan, record, verify, bench and app on the nbody example, on an NVIDIA RTX 4060" width="760"></p>
 
 This is a real run of [`examples/nbody`](examples/nbody) on an NVIDIA RTX 4060: the function is 29 times faster, the whole program 5 times faster, and 380,840 float64 values match the original.
 
@@ -53,6 +53,7 @@ cuda-anything app -- python run.py                           # is the whole prog
 | `bench <target>` | times original against port on the recorded calls, transfers included, and finds the input size from which the port wins. |
 | `enable` / `disable` | switches the port in or out. `enable` refuses a port that did not verify or is not faster. |
 | `app -- <cmd>` | times the whole program with ports off and on, alternating runs. |
+| `report` | writes a result card (SVG) and a Markdown table from the lock file, for a pull request or a README. |
 | `status` / `check` | shows enabled ports. `check` fails in CI when the original or the port changed since verification, and re-verifies where a GPU and the cases are present. |
 | `doctor` | shows what GPU and libraries are installed here. |
 
@@ -76,7 +77,9 @@ cuda_anything.activate()
 | [`rbf`](examples/rbf): kernel sweep, float32 | PyTorch 2.14 | NVIDIA RTX 4060 | 4.27 s to 167 ms, **25.6x** | 4.63 s to 2.68 s, **1.73x** | 407,529,010 | 5.9e-06 |
 | [`rbf`](examples/rbf): same port, unchanged | PyTorch 2.15 | Apple M4 GPU | 4.92 s to 147 ms, **33.4x** | 5.24 s to 3.15 s, **1.66x** | 407,529,010 | 5.8e-06 |
 
-The NVIDIA machine is a Ryzen 7 5700X with an RTX 4060 (8 GB) on Windows 11, Python 3.13, NumPy 2.5. The transcripts are in [`docs/assets`](docs/assets).
+<p align="center"><img src="examples/minisom/cuda-anything-card.svg" alt="Result card for the MiniSom example on an NVIDIA RTX 4060" width="640"></p>
+
+The card above is what `cuda-anything report` writes. The NVIDIA machine is a Ryzen 7 5700X with an RTX 4060 (8 GB) on Windows 11, Python 3.13, NumPy 2.5. The transcripts are in [`docs/assets`](docs/assets).
 
 Both columns are true and the gap between them matters. `bench` times the function. `app` times the program a user actually runs, startup included. In the `rbf` rows the function is 25 to 33 times faster but the program gains much less, because importing PyTorch takes about two seconds of a five second run. Look at both numbers before you keep a port.
 

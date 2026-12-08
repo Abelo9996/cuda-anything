@@ -16,7 +16,7 @@ Rules that keep the tool honest:
 - **Numbers in the README are measured**, with the device named. Regenerate the terminal image from a real transcript:
 
 ```sh
-python scripts/render_terminal.py docs/assets/demo.txt docs/assets/demo.svg --title "examples/nbody on an NVIDIA RTX 4060"
+python scripts/render_gif.py docs/assets/demo.txt docs/assets/demo.gif --title "examples/nbody on an NVIDIA RTX 4060"   # needs Pillow
 ```
 
 ## Add a measured example

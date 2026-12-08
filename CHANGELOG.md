@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- `report` writes a result card (SVG) and a Markdown table from the lock file.
+- `enable` and `app` now store their measurements in the lock file, so a report can be rebuilt from a clone.
+- Animated demo in the README, generated from the real transcript by `scripts/render_gif.py`.
+
 ## 0.2.0
 
 - A target can be a function or method inside an installed package, so a dependency can be ported without forking it.

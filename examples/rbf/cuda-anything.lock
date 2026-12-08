@@ -1,4 +1,11 @@
 {
+  "app": {
+    "original_seconds": 4.6454,
+    "ported_seconds": 2.6749,
+    "runs": 3,
+    "same_output": true,
+    "speedup": 1.737
+  },
   "ports": {
     "kernels_rbf_rbf_kernel": {
       "cases": 25,
@@ -9,13 +16,16 @@
       "max_rel_error": 5.857751148141688e-06,
       "min_bytes": 16384,
       "mutates_arguments": false,
+      "original_seconds": 4.270169799972791,
       "port": "cuda_ports/kernels_rbf_rbf_kernel.py",
+      "port_seconds": 0.16690969993942417,
       "spec": "kernels.rbf:rbf_kernel",
-      "speedup": 25.676,
+      "speedup": 25.721,
       "tolerance": {
         "atol": null,
         "rtol": null
-      }
+      },
+      "values_compared": 407529010
     }
   },
   "version": 1

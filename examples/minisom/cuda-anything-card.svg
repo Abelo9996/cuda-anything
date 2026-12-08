@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="278" viewBox="0 0 760 278" role="img" aria-label="cuda-anything results on NVIDIA GeForce RTX 4060">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07110d"/><stop offset="1" stop-color="#0c2a22"/></linearGradient><linearGradient id="ink" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a3e635"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
+<rect width="760" height="278" rx="14" fill="url(#bg)"/>
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<text x="32" y="44" font-size="20" font-weight="700"><tspan fill="url(#ink)">cuda</tspan><tspan fill="#e8f3ee">-anything</tspan></text>
+<text x="728" y="44" font-size="13" fill="#7c968b" text-anchor="end">NVIDIA GeForce RTX 4060</text>
+<line x1="32" y1="62" x2="728" y2="62" stroke="#ffffff" stroke-opacity="0.12"/>
+<text x="32" y="96" font-size="17" font-weight="600" fill="#e8f3ee">MiniSom.train_batch_offline</text>
+<text x="32" y="122" font-size="13" fill="#9db5aa">9.61 s to 632 ms, 974,696 values match, largest error 3.8e-12</text>
+<text x="728" y="108" font-size="34" font-weight="700" fill="url(#ink)" text-anchor="end">15.2x</text>
+<line x1="32" y1="158" x2="728" y2="158" stroke="#ffffff" stroke-opacity="0.12"/>
+<text x="32" y="188" font-size="15" font-weight="600" fill="#e8f3ee">whole program, startup included</text>
+<text x="32" y="212" font-size="13" fill="#9db5aa">10.15 s to 1.86 s, same output</text>
+<text x="728" y="202" font-size="28" font-weight="700" fill="#e8f3ee" text-anchor="end">5.4x</text>
+</g></svg>

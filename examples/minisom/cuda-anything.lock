@@ -1,4 +1,11 @@
 {
+  "app": {
+    "original_seconds": 10.1515,
+    "ported_seconds": 1.8646,
+    "runs": 3,
+    "same_output": true,
+    "speedup": 5.444
+  },
   "ports": {
     "minisom_MiniSom_train_batch_offline": {
       "cases": 4,
@@ -9,13 +16,16 @@
       "max_rel_error": 3.791154692986092e-12,
       "min_bytes": 0,
       "mutates_arguments": true,
+      "original_seconds": 9.608634300064296,
       "port": "cuda_ports/minisom_MiniSom_train_batch_offline.py",
+      "port_seconds": 0.632048599945847,
       "spec": "minisom:MiniSom.train_batch_offline",
-      "speedup": 15.099,
+      "speedup": 15.202,
       "tolerance": {
         "atol": null,
         "rtol": null
-      }
+      },
+      "values_compared": 974696
     }
   },
   "version": 1

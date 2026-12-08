@@ -1,4 +1,11 @@
 {
+  "app": {
+    "original_seconds": 4.9097,
+    "ported_seconds": 0.9559,
+    "runs": 3,
+    "same_output": true,
+    "speedup": 5.136
+  },
   "ports": {
     "nbody_forces_accelerations": {
       "cases": 20,
@@ -9,13 +16,16 @@
       "max_rel_error": 1.0722981705510561e-11,
       "min_bytes": 0,
       "mutates_arguments": false,
+      "original_seconds": 2.904826799960574,
       "port": "cuda_ports/nbody_forces_accelerations.py",
+      "port_seconds": 0.09726900007808581,
       "spec": "nbody.forces:accelerations",
-      "speedup": 29.163,
+      "speedup": 29.864,
       "tolerance": {
         "atol": null,
         "rtol": null
-      }
+      },
+      "values_compared": 380840
     }
   },
   "version": 1

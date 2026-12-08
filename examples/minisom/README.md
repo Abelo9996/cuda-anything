@@ -32,4 +32,6 @@ NVIDIA RTX 4060 (8 GB), Ryzen 7 5700X, Windows 11, Python 3.13, NumPy 2.5, CuPy 
 
 969,328 float64 values compared across the trained weights and the object's remaining state, largest relative error 3.8e-12. The program prints the same quantization errors either way.
 
+A second run on the same machine gave 15.2x and 5.4x. The result card in this folder is from that run and counts every compared value, 974,696, including the integers and settings that must match exactly.
+
 The port covers MiniSom's default Euclidean distance and Gaussian neighborhood. For any other setting it calls the original.
