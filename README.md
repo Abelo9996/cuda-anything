@@ -44,6 +44,24 @@ cuda-anything enable nbody.forces:accelerations
 cuda-anything app -- python run.py                           # is the whole program faster?
 ```
 
+### Or in one command
+
+```sh
+cuda-anything go --agent "claude -p --permission-mode acceptEdits" -- python run.py
+```
+
+`go` scans, picks the top function, records it, hands the task to your agent, and runs `verify` on what comes back. A rejected port goes back to the agent with the exact mismatch, up to four rounds. Only a port that matches and is faster gets enabled. Then it times the whole program and writes the result card.
+
+The agent can be any command that reads a prompt on standard input and edits files in the current directory. cuda-anything stays the judge:
+
+- the agent is told to write one file, and the run stops if the original function was touched,
+- a port that was not changed, cannot be imported, does not match or is not faster is sent back with the reason,
+- if no attempt passes, nothing is enabled and the original keeps running.
+
+`go` is tested end to end with scripted stand-in agents. Results with real agents depend on the agent.
+
+### Step by step
+
 | command | what it does |
 |---|---|
 | `scan -- <cmd>` | profiles your program and ranks your own functions by time, counting the library calls they make. Flags functions called many times with tiny inputs, where a GPU port loses. |
@@ -56,6 +74,7 @@ cuda-anything app -- python run.py                           # is the whole prog
 | `report` | writes a result card (SVG) and a Markdown table from the lock file, for a pull request or a README. |
 | `status` / `check` | shows enabled ports. `check` fails in CI when the original or the port changed since verification, and re-verifies where a GPU and the cases are present. |
 | `doctor` | shows what GPU and libraries are installed here. |
+| `go --agent <cmd> -- <cmd>` | all of the above in one command, with a coding agent writing the port. |
 
 A target is `package.module:function`, `path/to/file.py:function` or `module:Class.method`. It can live in your project or in an installed package, so you can port a function inside a dependency without forking it.
 

@@ -1,0 +1,70 @@
+"""`cuda-anything go` with scripted agents: the loop, the feedback, and the guard rails."""
+
+import json
+import sys
+import textwrap
+
+from conftest import needs_recording
+
+pytestmark = needs_recording
+
+FORCE = {"CUDA_ANYTHING_FORCE_DEVICE": "1"}
+PORT = "cuda_ports/mathlib_core_pairwise.py"
+
+GOOD = "import numpy as np\n\n\ndef pairwise(a, b):\n    diff = a[:, None, :] - b[None, :, :]\n    return (diff * diff).sum(axis=2)\n"
+WRONG_DTYPE = GOOD.replace("return (diff * diff).sum(axis=2)", "return (diff * diff).sum(axis=2).astype(np.float32)")
+
+
+def write_agent(project, body: str) -> str:
+    """A stand-in for a coding agent: reads the prompt on stdin, edits files."""
+    script = project.root / "agent.py"
+    script.write_text(
+        "import pathlib, sys\nprompt = sys.stdin.read()\nrounds = pathlib.Path('agent-rounds.txt')\n"
+        "n = int(rounds.read_text()) + 1 if rounds.exists() else 1\nrounds.write_text(str(n))\n"
+        "pathlib.Path(f'prompt-{n}.txt').write_text(prompt)\n" + textwrap.dedent(body)
+    )
+    return f"{sys.executable} agent.py"
+
+
+def test_go_feeds_the_failure_back_and_enables_the_second_attempt(project):
+    agent = write_agent(project, f"""
+        port = pathlib.Path({PORT!r})
+        port.write_text({WRONG_DTYPE!r} if n == 1 else {GOOD!r})
+    """)
+    done = project.run("go", "--agent", agent, "--", sys.executable, "main.py", env=FORCE)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (project.root / "agent-rounds.txt").read_text() == "2"
+    first, second = (project.root / "prompt-1.txt").read_text(), (project.root / "prompt-2.txt").read_text()
+    assert "Write the port in `cuda_ports/mathlib_core_pairwise.py`" in first and "def pairwise(a, b):" in first
+    assert "MISMATCH" in second and "dtype differs" in second
+    lock = json.loads((project.root / "cuda-anything.lock").read_text())
+    assert "mathlib_core_pairwise" in lock["ports"] and "app" in lock
+    assert "scan: mathlib/core.py:pairwise" in done.stdout
+    assert (project.root / "cuda-anything-card.svg").is_file()
+
+
+def test_go_gives_up_honestly_when_no_attempt_passes(project):
+    agent = write_agent(project, f"""
+        pathlib.Path({PORT!r}).write_text({WRONG_DTYPE!r})
+    """)
+    done = project.run("go", "mathlib.core:pairwise", "--agent", agent, "--rounds", "2", "--", sys.executable, "main.py", env=FORCE)
+    assert done.returncode == 1
+    assert "Nothing was enabled" in done.stdout
+    assert not (project.root / "cuda-anything.lock").exists()
+
+
+def test_go_stops_when_the_agent_edits_the_original(project):
+    agent = write_agent(project, f"""
+        core = pathlib.Path('mathlib/core.py')
+        core.write_text(core.read_text().replace('(diff * diff).sum(axis=1)', '(diff * diff).sum(axis=1) * 1.0'))
+        pathlib.Path({PORT!r}).write_text({GOOD!r})
+    """)
+    done = project.run("go", "mathlib.core:pairwise", "--agent", agent, "--", sys.executable, "main.py", env=FORCE)
+    assert done.returncode == 1
+    assert "changed the original function" in done.stdout
+    assert not (project.root / "cuda-anything.lock").exists()
+
+
+def test_go_reports_a_missing_agent_command(project):
+    done = project.run("go", "mathlib.core:pairwise", "--agent", "no-such-agent-command", "--", sys.executable, "main.py", env=FORCE)
+    assert done.returncode == 1 and "agent command not found" in done.stdout

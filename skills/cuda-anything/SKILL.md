@@ -16,6 +16,8 @@ You write the port. `cuda-anything verify` decides whether it is right and `cuda
 5. Write the port. Run `cuda-anything verify <target>` after every change.
 6. `cuda-anything bench <target>`, then `cuda-anything enable <target>`.
 
+If you are being driven by `cuda-anything go`, you only write the port file you were given. The tool runs every other step and sends your port back with the mismatch if it is rejected.
+
 ## Rules
 
 - Same name and parameters as the original. Host data in, host data out: convert at the start, convert back at the end.

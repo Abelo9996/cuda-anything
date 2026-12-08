@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- `go --agent "<command>" -- <program>`: the whole loop in one command. A coding agent writes the port, `verify` judges it, and a rejected port goes back to the agent with the exact mismatch. Stops if the agent touches the original function.
+
 ## 0.3.0
 
 - `report` writes a result card (SVG) and a Markdown table from the lock file.

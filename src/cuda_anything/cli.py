@@ -402,6 +402,25 @@ def cmd_app(args, command) -> int:
     return OK if best_on < best_off else FAIL
 
 
+def cmd_go(args, command) -> int:
+    """Scan, record, let a coding agent write the port, verify, bench, enable. One command."""
+    from .go import go
+
+    if not command:
+        print('usage: cuda-anything go --agent "<agent command>" [target] -- <the command that runs your program>', file=sys.stderr)
+        return USAGE
+    return go(
+        Path(args.root),
+        command,
+        agent=args.agent,
+        target_spec=args.target,
+        rounds=args.rounds,
+        agent_timeout=args.agent_timeout,
+        tol=_tolerance(args),
+        cli_main=main,
+    )
+
+
 def cmd_report(args, command) -> int:
     """Write a result card (SVG) and a Markdown table from cuda-anything.lock."""
     from .card import card, markdown
@@ -568,6 +587,11 @@ def build_parser() -> argparse.ArgumentParser:
         return p
 
     add("doctor", cmd_doctor, "show the GPU and libraries found on this machine")
+    p = add("go", cmd_go, "the whole loop in one command, with a coding agent writing the port", tolerance=True)
+    p.add_argument("target", nargs="?", help="module:function to port (default: the top result of a scan)")
+    p.add_argument("--agent", required=True, help='command that reads a prompt on stdin and edits files, for example "claude -p --permission-mode acceptEdits"')
+    p.add_argument("--rounds", type=int, default=4, help="how many attempts the agent gets (default 4)")
+    p.add_argument("--agent-timeout", type=int, default=1200, help="seconds per attempt (default 1200)")
     p = add("scan", cmd_scan, "profile your program and rank functions worth porting")
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--min-share", type=float, default=0.02, help="hide functions below this share of the run (default 0.02)")
