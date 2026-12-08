@@ -10,10 +10,26 @@ It shows three things the smaller examples do not:
 - **Inputs with rules.** The function insists on a symmetric matrix, so the usual re-check with shuffled data would be rejected by the original itself. `verify` notices and reorders rows and columns together instead, which keeps the matrix symmetric and still gives the port data it has never seen.
 - **Hidden state.** The function draws its starting layout from the random generator it is handed. The port draws the same numbers on the host, so the generator is left in the same state and the results line up.
 
-## Reproduce
+## Replay the saved result on a CPU
+
+From the root of a cuda-anything checkout in an activated Python environment, run
 
 ```sh
-pip install git+https://github.com/Abelo9996/cuda-anything "cupy-cuda13x[ctk]" scikit-learn==1.9.1
+python -m pip install .
+cd examples/sklearn-mds
+cuda-anything report --out report
+```
+
+The [saved RTX 4060 lock](cuda-anything.lock) records 26,485,428 compared values. The report command renders those measurements into `report/cuda-anything-report.md` and the SVG shown below. The [transcript](../../docs/assets/demo-rtx4060-sklearn-mds.txt) records 26,481,624 compared values.
+
+![scikit-learn MDS on the RTX 4060 from the saved lock, 26,485,428 compared values](cuda-anything-card.svg)
+
+## Measure on an NVIDIA GPU
+
+Start from the repository root in an activated environment with a compatible CuPy build.
+
+```sh
+python -m pip install . "cupy-cuda13x[ctk]" scikit-learn==1.9.1
 cd examples/sklearn-mds
 
 cuda-anything scan -- python run.py
