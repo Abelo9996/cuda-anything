@@ -1,4 +1,12 @@
-"""What GPU is here, if any."""
+"""What GPU is here, if any.
+
+This module never imports a GPU library into the current process. Loading two
+of them side by side just to look for a device can crash (seen on Windows with
+CuPy and PyTorch each bringing their own CUDA runtime), and the port may want a
+different one anyway. NVIDIA devices are found through `nvidia-smi`, installed
+libraries through package metadata, and the Apple GPU through a short child
+process.
+"""
 
 from __future__ import annotations
 
@@ -6,12 +14,20 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
+from importlib import metadata
 from typing import Optional
 
 _cached: Optional[dict] = None
 
+_PACKAGES = {
+    "cupy": ("cupy", "cupy-cuda13x", "cupy-cuda12x", "cupy-cuda11x"),
+    "numba": ("numba",),
+    "torch": ("torch",),
+}
 
-def _smi_name() -> Optional[str]:
+
+def _smi() -> Optional[str]:
     smi = shutil.which("nvidia-smi")
     if not smi:
         return None
@@ -23,6 +39,22 @@ def _smi_name() -> Optional[str]:
     return line or None
 
 
+def _libraries() -> dict:
+    found = {}
+    for name, distributions in _PACKAGES.items():
+        for distribution in distributions:
+            try:
+                found[name] = metadata.version(distribution)
+                break
+            except metadata.PackageNotFoundError:
+                continue
+    return found
+
+
+def _apple_silicon() -> bool:
+    return platform.system() == "Darwin" and platform.machine() == "arm64"
+
+
 def _apple_chip() -> str:
     try:
         out = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, timeout=5)
@@ -31,51 +63,30 @@ def _apple_chip() -> str:
         return "Apple silicon"
 
 
-def describe(refresh: bool = False) -> dict:
-    """Report the GPU as seen by whichever GPU library is installed.
+def _mps_in_child() -> bool:
+    try:
+        out = subprocess.run(
+            [sys.executable, "-c", "import torch; print(int(torch.backends.mps.is_available()))"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        return out.returncode == 0 and out.stdout.strip().endswith("1")
+    except (OSError, subprocess.SubprocessError):
+        return False
 
-    `cuda` is an NVIDIA device. `mps` is an Apple GPU reachable through PyTorch.
-    """
+
+def describe(refresh: bool = False) -> dict:
+    """`cuda` is an NVIDIA device. `mps` is an Apple GPU reachable through PyTorch."""
     global _cached
     if _cached is not None and not refresh:
         return _cached
-    info: dict = {"cuda": False, "mps": False, "name": None, "via": None, "libraries": {}}
-    try:
-        import cupy
-
-        info["libraries"]["cupy"] = cupy.__version__
-        try:
-            if cupy.cuda.runtime.getDeviceCount() > 0:
-                info.update(cuda=True, via="cupy")
-        except Exception as error:
-            info["libraries"]["cupy"] += f" (no device: {type(error).__name__})"
-    except Exception:
-        pass
-    try:
-        import torch
-
-        info["libraries"]["torch"] = torch.__version__
-        if torch.cuda.is_available():
-            info.update(cuda=True, via=info["via"] or "torch", name=torch.cuda.get_device_name(0))
-        elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
-            info.update(mps=True, via="torch", name=f"{_apple_chip()} GPU (MPS)")
-    except Exception:
-        pass
-    try:
-        import numba
-        from numba import cuda as numba_cuda
-
-        info["libraries"]["numba"] = numba.__version__
-        if numba_cuda.is_available():
-            info.update(cuda=True, via=info["via"] or "numba")
-    except Exception:
-        pass
-    smi = _smi_name()
+    info: dict = {"cuda": False, "mps": False, "name": None, "libraries": _libraries(), "platform": f"{platform.system()} {platform.machine()}"}
+    smi = _smi()
     if smi:
-        if info["cuda"] or not info["name"]:
-            info["name"] = smi.split(",")[0].strip()
-        info["nvidia_smi"] = smi
-    info["platform"] = f"{platform.system()} {platform.machine()}"
+        info.update(cuda=True, name=smi.split(",")[0].strip(), nvidia_smi=smi)
+    elif _apple_silicon() and "torch" in info["libraries"] and _mps_in_child():
+        info.update(mps=True, name=f"{_apple_chip()} GPU (MPS)")
     _cached = info
     return info
 
@@ -86,14 +97,19 @@ def has_gpu() -> bool:
 
 
 def usable() -> bool:
-    """True when ports may run: an NVIDIA device, or an Apple GPU through PyTorch.
+    """True when ports may run: an NVIDIA device, or an Apple GPU with PyTorch installed.
 
-    CUDA_ANYTHING_FORCE_DEVICE=1 runs ports with no GPU at all and =0 pretends there is none.
-    Both are only useful for testing.
+    This is called on the first use of a port inside the user's program, so it
+    stays cheap. CUDA_ANYTHING_FORCE_DEVICE=1 runs ports with no GPU at all and
+    =0 pretends there is none. Both are only useful for testing.
     """
     forced = os.environ.get("CUDA_ANYTHING_FORCE_DEVICE")
     if forced == "1":
         return True
     if forced == "0":
         return False
-    return has_gpu()
+    if _cached is not None:
+        return has_gpu()
+    if shutil.which("nvidia-smi"):
+        return _smi() is not None
+    return _apple_silicon() and "torch" in _libraries()
