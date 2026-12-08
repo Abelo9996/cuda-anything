@@ -14,7 +14,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
         python: ["3.12", "3.13"]
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04  # the oldest supported Python is no longer shipped for newer images
             python: "3.9"
     steps:
       - uses: actions/checkout@v4
