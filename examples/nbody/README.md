@@ -4,10 +4,26 @@
 
 `cuda_ports/nbody_forces_accelerations.py` is the GPU port, written with CuPy. It computes all pairs at once on the device.
 
-## Reproduce
+## Replay the saved result on a CPU
+
+From the root of a cuda-anything checkout in an activated Python environment, run
 
 ```sh
-pip install git+https://github.com/Abelo9996/cuda-anything "cupy-cuda13x[ctk]"   # pick the CuPy build for your CUDA version
+python -m pip install .
+cd examples/nbody
+cuda-anything report --out report
+```
+
+The [saved RTX 4060 lock](cuda-anything.lock) records 29.9× for the function and 5.1× for the whole program. The report command renders those measurements into `report/cuda-anything-report.md` and the SVG shown below. The [transcript](../../docs/assets/demo.txt) records 29.16× and 5.00×.
+
+![N-body gravity on the RTX 4060 from the saved lock, 29.9× for the function and 5.1× for the whole program](cuda-anything-card.svg)
+
+## Measure on an NVIDIA GPU
+
+Start from the repository root in an activated environment with a compatible CuPy build.
+
+```sh
+python -m pip install . "cupy-cuda13x[ctk]"   # pick the CuPy build for your CUDA version
 cd examples/nbody
 
 cuda-anything scan -- python run.py
