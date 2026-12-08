@@ -8,6 +8,7 @@ strings, structure, NaN and infinity positions) must match exactly.
 
 from __future__ import annotations
 
+import types
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -179,6 +180,19 @@ def compare(expected: Any, actual: Any, tol: Tolerance = Tolerance(), where: str
         return diffs
     if type(expected) is not type(actual):
         return [Diff(where, "type differs", f"expected {type(expected).__name__}, got {type(actual).__name__}")]
+    if isinstance(expected, types.MethodType):
+        # Two copies of one object hold "the same" bound method without being equal. Compare what it is bound to by name.
+        same = expected.__func__.__qualname__ == actual.__func__.__qualname__ and type(expected.__self__) is type(actual.__self__)
+        stats.exact += 1
+        return [] if same else [Diff(where, "values differ", f"bound to {expected.__func__.__qualname__}, got {actual.__func__.__qualname__}")]
+    if isinstance(expected, (types.FunctionType, types.BuiltinFunctionType)):
+        same = (expected.__module__, expected.__qualname__) == (actual.__module__, actual.__qualname__)
+        stats.exact += 1
+        return [] if same else [Diff(where, "values differ", f"function {expected.__qualname__}, got {actual.__qualname__}")]
+    if isinstance(expected, np.random.RandomState):
+        return compare(expected.get_state(legacy=False), actual.get_state(legacy=False), tol, where + " (random state)", stats)
+    if isinstance(expected, np.random.Generator):
+        return compare(expected.bit_generator.state, actual.bit_generator.state, tol, where + " (random state)", stats)
     if hasattr(expected, "__dict__") and not callable(expected):
         return compare(vars(expected), vars(actual), tol, where + ".__dict__", stats)
     try:

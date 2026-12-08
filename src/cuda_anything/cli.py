@@ -149,7 +149,7 @@ def cmd_record(args, command) -> int:
         json.dumps(
             {
                 "spec": target.spec,
-                "file": target.file.relative_to(target.root).as_posix(),
+                "file": target.file.relative_to(target.root).as_posix() if target.file.is_relative_to(target.root) else target.file.name,
                 "qualname": target.qualname,
                 "calls_seen": calls,
                 "seconds_in_function": seconds,

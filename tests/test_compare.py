@@ -83,3 +83,32 @@ def test_unknown_objects_never_pass_silently():
             return NotImplemented
 
     assert compare(Opaque(), Opaque())[0].reason in ("cannot compare", "values differ")
+
+
+class _Model:
+    def __init__(self, seed):
+        self.weights = np.arange(4.0)
+        self.rng = np.random.RandomState(seed)
+        self.gen = np.random.default_rng(seed)
+        self.step = self._step
+        self.kernel = np.exp
+
+    def _step(self):
+        return 1
+
+
+def test_objects_with_bound_methods_and_random_state_compare_by_content():
+    import copy
+
+    a = _Model(3)
+    b = copy.deepcopy(a)
+    assert compare(a, b) == []
+    b.rng.random_sample()
+    (diff,) = compare(a, b)[:1]
+    assert "random state" in diff.where
+    c = copy.deepcopy(a)
+    c.weights[2] = 9.0
+    assert compare(a, c)[0].where.endswith("['weights']")
+    d = copy.deepcopy(a)
+    d.gen.random()
+    assert any("random state" in item.where for item in compare(a, d))

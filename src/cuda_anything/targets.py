@@ -94,7 +94,16 @@ def resolve(spec: str, root: Path) -> Target:
             if file:
                 break
         if file is None:
-            raise TargetError(f"cannot find module `{left}` under {root} or {root / 'src'}.")
+            # Not part of this project: maybe an installed dependency.
+            add_import_paths(root)
+            try:
+                found = importlib.util.find_spec(left)
+            except (ImportError, ValueError):
+                found = None
+            if found is not None and found.origin and found.origin.endswith(".py"):
+                file = Path(found.origin).resolve()
+        if file is None:
+            raise TargetError(f"cannot find module `{left}` under {root}, under {root / 'src'} or among the installed packages.")
     if qualname_lines(file).get(qualname) is None:
         known = ", ".join(sorted(qualname_lines(file))[:12]) or "(none)"
         raise TargetError(f"no function `{qualname}` in {file}. Functions there: {known}")
