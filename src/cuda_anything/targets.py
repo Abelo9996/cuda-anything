@@ -7,6 +7,7 @@ import importlib
 import importlib.util
 import re
 import sys
+import tokenize
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -111,11 +112,17 @@ def resolve(spec: str, root: Path) -> Target:
     return Target(spec=spec, root=root, file=file, qualname=qualname, module=module)
 
 
+def read_source(file: Path) -> str:
+    """A Python file as text, decoded the way Python itself decodes it (UTF-8 unless the file says otherwise)."""
+    with tokenize.open(str(file)) as handle:
+        return handle.read()
+
+
 def qualname_lines(file: Path) -> dict[str, int]:
     """Map every function in a file to its first line, by qualified name."""
     try:
-        tree = ast.parse(Path(file).read_text(), filename=str(file))
-    except (OSError, SyntaxError):
+        tree = ast.parse(read_source(file), filename=str(file))
+    except (OSError, SyntaxError, ValueError):
         return {}
     out: dict[str, int] = {}
 
@@ -137,7 +144,7 @@ def qualname_lines(file: Path) -> dict[str, int]:
 
 def function_source(file: Path, qualname: str) -> str:
     """Source text of one function, used to notice when the original changes."""
-    text = Path(file).read_text()
+    text = read_source(file)
     tree = ast.parse(text, filename=str(file))
     found = []
 

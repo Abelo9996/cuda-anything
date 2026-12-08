@@ -1,7 +1,9 @@
 """`cuda-anything go` with scripted agents: the loop, the feedback, and the guard rails."""
 
 import json
+import os
 import shlex
+import subprocess
 import sys
 import textwrap
 
@@ -24,7 +26,8 @@ def write_agent(project, body: str) -> str:
         "n = int(rounds.read_text()) + 1 if rounds.exists() else 1\nrounds.write_text(str(n))\n"
         "pathlib.Path(f'prompt-{n}.txt').write_text(prompt)\n" + textwrap.dedent(body)
     )
-    return shlex.join([sys.executable, script.name])
+    argv = [sys.executable, script.name]
+    return subprocess.list2cmdline(argv) if os.name == "nt" else shlex.join(argv)
 
 
 def test_go_feeds_the_failure_back_and_enables_the_second_attempt(project):
@@ -69,3 +72,25 @@ def test_go_stops_when_the_agent_edits_the_original(project):
 def test_go_reports_a_missing_agent_command(project):
     done = project.run("go", "mathlib.core:pairwise", "--agent", "no-such-agent-command", "--", sys.executable, "main.py", env=FORCE)
     assert done.returncode == 1 and "agent command not found" in done.stdout
+
+
+def test_agent_command_is_split_for_the_platform():
+    from cuda_anything.go import agent_argv
+
+    assert agent_argv("claude -p --permission-mode acceptEdits", windows=False) == ["claude", "-p", "--permission-mode", "acceptEdits"]
+    assert agent_argv("'/opt/my tools/agent' --fast", windows=False) == ["/opt/my tools/agent", "--fast"]
+    # Windows paths keep their backslashes, quoted or not.
+    assert agent_argv(r"C:\Python313\python.exe agent.py", windows=True) == [r"C:\Python313\python.exe", "agent.py"]
+    assert agent_argv(r'"C:\Program Files\Python313\python.exe" "fixture agent.py"', windows=True) == [r"C:\Program Files\Python313\python.exe", "fixture agent.py"]
+    assert agent_argv("claude -p 'two words'", windows=True) == ["claude", "-p", "two words"]
+
+
+def test_go_reads_a_source_file_that_is_not_ascii(project):
+    core = project.root / "mathlib" / "core.py"
+    core.write_text(core.read_text(encoding="utf-8").replace("one row at a time.", "one row at a time. \u00b5m, \u2264 1e-9."), encoding="utf-8")
+    agent = write_agent(project, f"""
+        pathlib.Path({PORT!r}).write_text({GOOD!r})
+    """)
+    done = project.run("go", "mathlib.core:pairwise", "--agent", agent, "--", sys.executable, "main.py", env=FORCE)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "\u00b5m" in (project.root / "cuda_ports" / "mathlib_core_pairwise.TASK.md").read_text(encoding="utf-8")

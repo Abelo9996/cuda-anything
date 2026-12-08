@@ -239,7 +239,7 @@ def cmd_port(args, command) -> int:
         print(f"cuda-anything: cannot read the original's signature: {error}", file=sys.stderr)
         return FAIL
     rel_port = target.port_file.relative_to(target.root)
-    target.port_file.write_text(STUB.format(spec=target.spec, name=target.name, signature=signature, task_name=target.task_file.name))
+    target.port_file.write_text(STUB.format(spec=target.spec, name=target.name, signature=signature, task_name=target.task_file.name), encoding="utf-8")
     mutating = sum(1 for c in cases if c.mutates)
     note = (
         f"{mutating} of them change their arguments in place." if mutating else "None of them change their arguments in place."
@@ -256,6 +256,8 @@ def cmd_port(args, command) -> int:
         + "\n## The original\n\n```python\n"
         + function_source(target.file, target.qualname)
         + "\n```\n"
+    ,
+        encoding="utf-8",
     )
     print(f"Wrote {rel_port} and {target.task_file.relative_to(target.root)}.")
     print(f"Next: write the port, then run `cuda-anything verify {target.spec}`.")
@@ -462,8 +464,8 @@ def cmd_report(args, command) -> int:
         return FAIL
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "cuda-anything-card.svg").write_text(card(data))
-    (out / "cuda-anything-report.md").write_text(markdown(data))
+    (out / "cuda-anything-card.svg").write_text(card(data), encoding="utf-8")
+    (out / "cuda-anything-report.md").write_text(markdown(data), encoding="utf-8")
     print(markdown(data))
     print(f"Wrote {out / 'cuda-anything-card.svg'} and {out / 'cuda-anything-report.md'}.")
     return OK
@@ -652,6 +654,10 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     own, command = _split(argv)
     args = build_parser().parse_args(own)
+    for stream in (sys.stdout, sys.stderr):
+        # A function's source or an agent's log can hold characters a redirected Windows console cannot encode.
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     try:
         return args.func(args, command)
     except TargetError as error:

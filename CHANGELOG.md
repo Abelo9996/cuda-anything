@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+- Windows: `go --agent` keeps the backslashes of a Windows path in the agent command and finds agents that are installed as `.cmd` files. The test suite now also runs on Windows.
+- Source files, task files and agent logs are read and written as UTF-8 on every platform. A function with non-ASCII text in it could fail or be garbled on Windows.
+- `doctor` and the reports ask PyTorch whether the Apple GPU can really be used instead of inferring it from the macOS version.
+
 ## 0.4.2
 
 - `app` tells you when no call reached a port (no GPU, `activate()` missing, inputs below the cutoff) instead of reporting a meaningless timing, and exits non-zero.

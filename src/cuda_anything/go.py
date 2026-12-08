@@ -8,6 +8,7 @@ benchmarks and enables. The agent only ever writes the port.
 from __future__ import annotations
 
 import hashlib
+import os
 import shlex
 import shutil
 import subprocess
@@ -76,17 +77,33 @@ def pick_target(command: list, root: Path, say) -> str:
     return best.spec
 
 
+def agent_argv(agent: str, windows: bool = os.name == "nt") -> list:
+    """Split the --agent string into a program and its arguments."""
+    if not windows:
+        return shlex.split(agent)
+    # POSIX splitting eats the backslashes of a Windows path, so keep them and only strip the quotes.
+    parts = shlex.split(agent, posix=False)
+    return [part[1:-1] if len(part) >= 2 and part[0] == part[-1] and part[0] in "\"'" else part for part in parts]
+
+
 def run_agent(agent: str, prompt: str, root: Path, log: Path, timeout: int) -> tuple:
     started = time.perf_counter()
     try:
-        done = subprocess.run(shlex.split(agent), input=prompt, text=True, cwd=root, capture_output=True, timeout=timeout, errors="replace")
+        argv = agent_argv(agent)
+        if not argv:
+            raise FileNotFoundError(agent)
+        if os.name == "nt":
+            # Agents installed with npm are .cmd files, which Windows only finds when the full name is given.
+            argv[0] = shutil.which(argv[0]) or argv[0]
+        done = subprocess.run(argv, input=prompt, cwd=root, capture_output=True, timeout=timeout, encoding="utf-8", errors="replace")
         code, output = done.returncode, done.stdout + done.stderr
     except subprocess.TimeoutExpired:
         code, output = 124, f"the agent did not finish within {timeout} seconds"
-    except FileNotFoundError:
-        code, output = 127, f"agent command not found: {agent}"
+    except (OSError, ValueError) as error:
+        detail = "" if isinstance(error, FileNotFoundError) else f" ({error})"
+        code, output = 127, f"agent command not found: {agent}{detail}"
     log.parent.mkdir(parents=True, exist_ok=True)
-    log.write_text(output)
+    log.write_text(output, encoding="utf-8")
     return code, time.perf_counter() - started
 
 
@@ -112,7 +129,7 @@ def go(root: Path, command: list, agent: str, target_spec, rounds: int, agent_ti
         port_file=target.port_file.relative_to(root).as_posix(),
         device=info.get("name") or "none detected",
         libraries=libraries,
-        task=target.task_file.read_text() if target.task_file.is_file() else "",
+        task=target.task_file.read_text(encoding="utf-8") if target.task_file.is_file() else "",
     )
 
     feedback = ""
@@ -122,7 +139,7 @@ def go(root: Path, command: list, agent: str, target_spec, rounds: int, agent_ti
         code, seconds = run_agent(agent, prompt + feedback, root, log, agent_timeout)
         say(f"  agent finished in {seconds:.0f} s with exit code {code} (log: {log.relative_to(root).as_posix()})")
         if code == 127:
-            say(f"  {log.read_text().strip()}")
+            say(f"  {log.read_text(encoding='utf-8').strip()}")
             return 1
         if function_source(target.file, target.qualname) != original:
             say("  The agent changed the original function. That is not allowed: restore it and run again.")
