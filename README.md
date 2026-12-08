@@ -1,27 +1,37 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="cuda-anything: move slow CPU code onto the GPU, one function at a time, checked against the original" width="100%">
+  <a href="https://abelo9996.github.io/cuda-anything/"><img src="docs/assets/banner.svg" alt="CUDA Anything. A scikit-learn MDS program fell from 41.29 seconds to 5.21 seconds on an RTX 4060. Explore the measurements." width="100%"></a>
 </p>
 
-<p align="center"><b>Move slow CPU code onto the GPU. One function at a time. Checked against the original.</b></p>
+# cuda-anything
 
-<p align="center">
-  <a href="https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml"><img src="https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/python-3.9%2B-a3e635" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/measured%20on-RTX%204060%20%C2%B7%20Apple%20M4-2dd4bf" alt="Measured on an NVIDIA RTX 4060 and an Apple M4">
-  <img src="https://img.shields.io/badge/ports-CuPy%20%C2%B7%20PyTorch%20%C2%B7%20Numba-76a9fa" alt="Ports can use CuPy, PyTorch or Numba">
-  <img src="https://img.shields.io/badge/agent%20skill-included-8ab8fb" alt="Agent skill included">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT license"></a>
-</p>
+Port one slow Python function to a GPU, replay real inputs to check the answers, and measure the whole program with transfers included. In the [scikit-learn MDS example](examples/sklearn-mds), one function ran **13.57× faster** on an RTX 4060. The entire program ran **7.92× faster** with the same printed output.
 
-A coding agent can write a GPU version of your function in a minute. Whether it gives the same answers, and whether it is faster once the data has travelled to the GPU and back, is the part nobody checks.
+**[Explore five recorded benchmarks →](https://abelo9996.github.io/cuda-anything/)** · [Inspect the MDS transcript](docs/assets/demo-rtx4060-sklearn-mds.txt) · [Share a GPU measurement](https://github.com/Abelo9996/cuda-anything/issues/new?template=benchmark.yml)
 
-**cuda-anything checks it.** It finds the function worth porting, records how the original really behaves, replays those calls through the port, times both with transfers included, and only then switches the port in. On a machine without a GPU the original keeps running.
+[![CI](https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml/badge.svg)](https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml)
 
-<p align="center"><img src="docs/assets/demo.gif" alt="cuda-anything scan, record, verify, bench and app on the nbody example, on an NVIDIA RTX 4060" width="760"></p>
+## Try a result on any laptop
 
-This is a real run of [`examples/nbody`](examples/nbody) on an NVIDIA RTX 4060: the function is 29 times faster, the whole program 5 times faster, and 380,840 float64 values match the original.
+From an activated Python 3.9+ virtual environment, generate a result card using the hardware measurements included with the example:
 
-It also works on code you did not write. [`examples/sklearn-mds`](examples/sklearn-mds) ports the slow core of scikit-learn's MDS without touching scikit-learn: the function is 13.6 times faster and the whole program goes from 41 seconds to 5. [`examples/minisom`](examples/minisom) does the same for the MiniSom library: 15 times faster, whole program 5.4 times faster.
+```sh
+git clone https://github.com/Abelo9996/cuda-anything.git
+cd cuda-anything
+python -m pip install .
+cd examples/sklearn-mds
+cuda-anything report --out report
+```
+
+Open `report/cuda-anything-card.svg` to see the recorded result. Generating the card works on a CPU. To measure your own port, use the [workflow below](#use) on a supported GPU.
+
+<details>
+<summary>Watch the recorded N-body run on an RTX 4060</summary>
+
+![Recorded scan, replay and benchmark of the N-body example](docs/assets/demo.gif)
+
+The port compared 380,840 float64 values. The function ran 29.16× faster and the whole simulation ran 5.00× faster. [Full transcript](docs/assets/demo.txt)
+
+</details>
 
 ## Install
 
