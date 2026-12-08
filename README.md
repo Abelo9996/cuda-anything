@@ -91,7 +91,7 @@ cuda_anything.activate()
 
 | example | port written with | device | the function | the whole program | values compared | largest relative error |
 |---|---|---|---|---|---|---|
-| [`minisom`](examples/minisom): batch training inside the [MiniSom](https://github.com/JustGlowing/minisom) library, unmodified | CuPy 14.2 | NVIDIA RTX 4060 | 9.59 s to 635 ms, **15.1x** | 10.13 s to 1.88 s, **5.4x** | 969,328 | 3.8e-12 |
+| [`minisom`](examples/minisom): batch training inside the [MiniSom](https://github.com/JustGlowing/minisom) library, unmodified | CuPy 14.2 | NVIDIA RTX 4060 | 9.59 s to 635 ms, **15.1x** | 10.13 s to 1.88 s, **5.4x** | 969,328 | under 1e-11 |
 | [`nbody`](examples/nbody): gravity, float64 | CuPy 14.2 | NVIDIA RTX 4060 | 2.85 s to 98 ms, **29.2x** | 4.84 s to 0.97 s, **5.0x** | 380,840 | 1.1e-11 |
 | [`rbf`](examples/rbf): kernel sweep, float32 | PyTorch 2.14 | NVIDIA RTX 4060 | 4.27 s to 167 ms, **25.6x** | 4.63 s to 2.68 s, **1.73x** | 407,529,010 | 5.9e-06 |
 | [`rbf`](examples/rbf): same port, unchanged | PyTorch 2.15 | Apple M4 GPU | 4.92 s to 147 ms, **33.4x** | 5.24 s to 3.15 s, **1.66x** | 407,529,010 | 5.8e-06 |

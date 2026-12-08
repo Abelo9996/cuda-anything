@@ -30,7 +30,7 @@ NVIDIA RTX 4060 (8 GB), Ryzen 7 5700X, Windows 11, Python 3.13, NumPy 2.5, CuPy 
 | the method, 4 recorded calls | 9.59 s | 635 ms | 15.1x |
 | the whole program, startup included | 10.13 s | 1.88 s | 5.4x |
 
-969,328 float64 values compared across the trained weights and the object's remaining state, largest relative error 3.8e-12. The program prints the same quantization errors either way.
+969,328 float64 values compared across the trained weights and the object's remaining state. The largest relative error was 3.8e-12 on the first run and 6.7e-12 after the checker started shuffling the data held inside the object as well (version 0.4.1). The program prints the same quantization errors either way.
 
 A second run on the same machine gave 15.2x and 5.4x. The result card in this folder is from that run and counts every compared value, 974,696, including the integers and settings that must match exactly.
 

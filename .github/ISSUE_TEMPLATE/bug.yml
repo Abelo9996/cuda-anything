@@ -1,0 +1,23 @@
+name: Bug report
+description: Something gave a wrong result, crashed, or behaved differently from the README
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: The command you ran and the output you got. Paste the output as text.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Smallest way to reproduce it
+      description: A few lines of code or a link to a repository.
+  - type: input
+    attributes:
+      label: Versions
+      description: Output of `cuda-anything --version`, your Python version and operating system.
