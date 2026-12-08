@@ -7,10 +7,26 @@ It also shows the two hard parts of porting real code:
 - **Tiny calls.** Most of the time is in three helpers that each run for a few microseconds, once per sample per iteration. Porting any of them would be slower than the CPU. `scan` flags them as "many tiny calls: port its caller instead".
 - **Hidden state.** The method changes the object it is called on. Besides the trained weights it leaves behind the activation map of the last sample it looked at. `verify` compares the whole object after the call, so the port has to reproduce both.
 
-## Reproduce
+## Replay the saved result on a CPU
+
+From an activated Python 3.9+ environment in a checkout of cuda-anything, run:
 
 ```sh
-pip install git+https://github.com/Abelo9996/cuda-anything "cupy-cuda13x[ctk]"
+python -m pip install .
+cd examples/minisom
+cuda-anything report --out report
+```
+
+Open `report/cuda-anything-card.svg` to share the card or `report/cuda-anything-report.md` for the table. The [saved RTX 4060 measurements](cuda-anything.lock) include timings for the four recorded calls and the whole program. Rendering the report requires neither CuPy nor MiniSom.
+
+![MiniSom saved RTX 4060 run: 15.2× for the method and 5.4× for the whole program](cuda-anything-card.svg)
+
+## Measure a new run on an NVIDIA GPU
+
+Start from the repository root in a Python 3.12+ environment.
+
+```sh
+pip install . "cupy-cuda13x[ctk]"
 pip install git+https://github.com/JustGlowing/minisom@480d354
 cd examples/minisom
 
