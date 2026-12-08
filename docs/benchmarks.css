@@ -148,6 +148,101 @@ aside h2 {
   padding-block: 17px;
   border-bottom: 1px solid var(--line);
 }
+.sizes {
+  border-block: 1px solid var(--line);
+  padding-block: 16px;
+  margin: 14px 0;
+}
+.sizes p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.sizes .scale-note {
+  color: var(--muted);
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.size-row,
+.size-axis {
+  display: grid;
+  grid-template-columns: 7ch minmax(35px, 1fr) 13ch;
+  align-items: center;
+  gap: 8px;
+  font: 12px/1.8 var(--mono);
+}
+.size-row > :last-child {
+  text-align: right;
+}
+.size-plot {
+  position: relative;
+  height: 22px;
+  background: linear-gradient(to right, #403729 50%, #2a3d2c 50%);
+  border-bottom: 1px solid var(--bg);
+}
+.size-plot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-left: 1px dashed #93a18c;
+}
+.size-plot i {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--lime);
+}
+.size-plot .cpu-win {
+  background: #ffbf7e;
+}
+.size-axis > span {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  color: var(--muted);
+  font-size: 10px;
+}
+.size-axis span:last-child {
+  text-align: right;
+}
+.size-axis > span > span:first-child {
+  text-align: left;
+}
+.sizes details {
+  margin-top: 10px;
+}
+.sizes summary {
+  cursor: pointer;
+  color: var(--lime);
+  font-weight: 650;
+  font-size: 14px;
+}
+.sizes summary:focus-visible {
+  outline: 2px solid var(--lime);
+}
+.sizes table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.sizes th,
+.sizes td {
+  font: 12px/1.6 var(--mono);
+  padding: 4px 2px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.sizes th {
+  font-weight: 700;
+  color: var(--muted);
+}
+.sizes th:first-child,
+.sizes td:first-child {
+  text-align: left;
+}
 .heading,
 .sources {
   display: flex;
