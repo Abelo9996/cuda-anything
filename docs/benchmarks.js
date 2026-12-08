@@ -28,6 +28,21 @@ function readTranscript(text) {
   const speed = text.match(/The whole program is ([\d.]+)x faster/);
   const error = text.match(/([\d.e+-]+) relative, over (\d+) values/);
   const device = text.match(/^on (.+)$/m);
+  const cases = Array.from(
+    text.matchAll(
+      /^(\d{4,})\s+([\d.]+ (?:B|kB|MB|GB))\s+([\d.]+ (?:us|ms|s))\s+([\d.]+ (?:us|ms|s))\s+([\d.]+)x\s*$/gm,
+    ),
+    ([, id, size, cpu, gpu, ratio]) => ({
+      id,
+      size,
+      cpu,
+      gpu,
+      ratio: Number(ratio),
+    }),
+  );
+  const cutoff = text.match(
+    /^The port wins (?:at every recorded input size|from [\d.]+ (?:B|kB|MB|GB) of input upward)\./m,
+  );
   if (!times || !off || !on || !speed || !error || !device)
     throw new Error("Missing benchmark result");
   return {
@@ -38,6 +53,8 @@ function readTranscript(text) {
     ],
     values: Number(error[2]),
     error: error[1],
+    cases,
+    cutoff: cutoff?.[0],
   };
 }
 
@@ -74,6 +91,92 @@ function chart([title, original, port, ratio]) {
   return panel;
 }
 
+function inputSizes(result) {
+  const section = element("section", "", "sizes");
+  section.append(element("h3", "Function speedup by input size"));
+  if (!result.cases.length) {
+    section.append(
+      element("p", "See the transcript for individual case timings."),
+    );
+    return section;
+  }
+  if (result.cutoff) section.append(element("p", result.cutoff));
+  const sizes = new Map();
+  for (const { size, ratio } of result.cases) {
+    const values = sizes.get(size) ?? [];
+    values.push(ratio);
+    sizes.set(size, values);
+  }
+  section.append(
+    element(
+      "p",
+      "Each dot is a case printed in the transcript. The scale doubles at equal intervals. Below 1× the CPU was faster.",
+      "scale-note",
+    ),
+  );
+  const limit = Math.max(
+    6,
+    ...result.cases.map(({ ratio }) =>
+      Math.ceil(Math.abs(Math.log2(ratio || 1))),
+    ),
+  );
+  for (const [size, values] of sizes) {
+    const row = element("div", "", "size-row");
+    const plot = element("div", "", "size-plot");
+    plot.setAttribute("aria-hidden", "true");
+    for (const value of values) {
+      const point = element("i", "", value < 1 ? "cpu-win" : "gpu-win");
+      point.style.left =
+        (value > 0 ? 50 + (50 * Math.log2(value)) / limit : 0) + "%";
+      plot.append(point);
+    }
+    const low = Math.min(...values),
+      high = Math.max(...values);
+    const range =
+      low === high ? high.toFixed(2) : low.toFixed(2) + "–" + high.toFixed(2);
+    row.append(element("span", size), plot, element("span", range + "×"));
+    section.append(row);
+  }
+  const axis = element("div", "", "size-axis");
+  axis.setAttribute("aria-hidden", "true");
+  const ticks = element("span");
+  ticks.append(
+    element("span", "1/" + 2 ** limit + "×"),
+    element("span", "1×"),
+    element("span", 2 ** limit + "×"),
+  );
+  axis.append(ticks);
+  section.append(axis);
+
+  const detail = element("details");
+  detail.append(
+    element("summary", "Case timings (" + result.cases.length + " shown)"),
+  );
+  const table = element("table");
+  const header = table.createTHead().insertRow();
+  for (const label of ["Case", "Input", "CPU", "GPU", "Speedup"]) {
+    const th = element("th", label);
+    th.scope = "col";
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const sample of result.cases) {
+    const row = body.insertRow();
+    for (const cell of [
+      sample.id,
+      sample.size,
+      sample.cpu,
+      sample.gpu,
+      sample.ratio.toFixed(2) + "×",
+    ]) {
+      row.insertCell().textContent = cell;
+    }
+  }
+  detail.append(table);
+  section.append(detail);
+  return section;
+}
+
 let selection = 0;
 async function show() {
   const key = location.hash.slice(1);
@@ -96,6 +199,8 @@ async function show() {
   const device = document.getElementById("device");
   const status = document.getElementById("status");
   panels.replaceChildren();
+  const sizes = document.getElementById("input-sizes");
+  sizes.replaceChildren();
   device.textContent = "";
   validation.textContent = "";
   status.textContent = "Loading the recorded timings…";
@@ -106,6 +211,7 @@ async function show() {
     if (current !== selection) return;
     device.textContent = result.device;
     panels.replaceChildren(...result.panels.map(chart));
+    sizes.replaceChildren(inputSizes(result));
     validation.textContent =
       result.values.toLocaleString("en-US") +
       " values compared · largest relative error " +

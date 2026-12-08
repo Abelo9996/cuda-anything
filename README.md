@@ -99,6 +99,8 @@ cuda_anything.activate()
 
 ## Measured, not promised
 
+How small is too small for the GPU? In the recorded RBF kernel runs, the port first won at **16.4 kB on the [RTX 4060](https://abelo9996.github.io/cuda-anything/#rbf-cuda)** and **65.5 kB on the [Apple M4](https://abelo9996.github.io/cuda-anything/#rbf-m4)**. Open either run to see the timings for each printed case.
+
 | example | port written with | device | the function | the whole program | values compared | largest relative error |
 |---|---|---|---|---|---|---|
 | [`sklearn-mds`](examples/sklearn-mds): the core of MDS inside [scikit-learn](https://github.com/scikit-learn/scikit-learn) 1.9.1, unmodified | CuPy 14.2 | NVIDIA RTX 4060 | 39.90 s to 2.94 s, **13.6x** | 41.29 s to 5.21 s, **7.9x** | 26,481,624 | 3.9e-09 |
