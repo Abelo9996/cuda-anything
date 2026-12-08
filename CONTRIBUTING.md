@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports and pull requests are welcome. Results from NVIDIA hardware are especially welcome: see "Add a measured example" below.
+Bug reports and pull requests are welcome. Results from more GPUs are especially welcome: see "Add a measured example" below.
 
 ```sh
 uv venv --python 3.13 && uv pip install -e ".[dev]"
@@ -16,7 +16,7 @@ Rules that keep the tool honest:
 - **Numbers in the README are measured**, with the device named. Regenerate the terminal image from a real transcript:
 
 ```sh
-python scripts/render_terminal.py docs/assets/demo.txt docs/assets/demo.svg --title "examples/rbf on an Apple M4 GPU"
+python scripts/render_terminal.py docs/assets/demo.txt docs/assets/demo.svg --title "examples/nbody on an NVIDIA RTX 4060"
 ```
 
 ## Add a measured example

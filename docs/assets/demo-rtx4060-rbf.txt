@@ -1,0 +1,37 @@
+$ cuda-anything verify kernels.rbf:rbf_kernel
+replayed 25/25 recorded call(s), 25/25 fresh input(s)
+largest float error: 3.04e-06 absolute, 5.86e-06 relative, over 407529010 values
+
+MATCH
+on NVIDIA GeForce RTX 4060
+
+$ cuda-anything bench kernels.rbf:rbf_kernel
+case  input     original  port     speedup
+----  --------  --------  -------  -------
+0000  4.1 kB    175 us    342 us   0.51x
+0002  4.1 kB    176 us    334 us   0.53x
+0004  4.1 kB    177 us    332 us   0.53x
+0006  16.4 kB   914 us    359 us   2.55x
+0008  16.4 kB   915 us    365 us   2.51x
+0010  65.5 kB   8.0 ms    561 us   14.23x
+0012  65.5 kB   8.0 ms    564 us   14.22x
+0014  65.5 kB   8.0 ms    582 us   13.71x
+0016  262.1 kB  93.6 ms   3.2 ms   29.23x
+0018  262.1 kB  93.8 ms   3.2 ms   29.29x
+0020  768.0 kB  738.5 ms  28.9 ms  25.55x
+0022  768.0 kB  769.3 ms  29.0 ms  26.53x
+0024  768.0 kB  737.5 ms  28.9 ms  25.56x
+
+first port call: 200.4 ms (includes one-time setup)
+all 25 benched case(s): original 4.27 s, port 167.0 ms, 25.55x
+The port wins from 16.4 kB of input upward. With that cutoff: 25.68x
+
+$ cuda-anything enable kernels.rbf:rbf_kernel && cuda-anything app -- python run.py
+whole program  best    worst
+-------------  ------  ------
+ports off      4.63 s  4.73 s
+ports on       2.68 s  2.74 s
+
+3 run(s) each, alternating. Run-to-run spread: up to 1.02x.
+The whole program is 1.73x faster with ports on.
+Program output: identical.

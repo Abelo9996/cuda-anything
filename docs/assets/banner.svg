@@ -21,14 +21,14 @@
     <text x="74" y="266" font-size="23" fill="#c3d6cd">Checked against the original.</text>
     <text x="74" y="304" font-size="15" fill="#7c968b">record real calls, replay them through the port, count the transfers</text>
     <g transform="translate(905,92)" font-size="15">
-      <text x="0" y="-12" fill="#7c968b">rbf_kernel, 25 recorded calls</text>
+      <text x="0" y="-12" fill="#7c968b">nbody on an RTX 4060</text>
       <text x="0" y="24" fill="#c3d6cd" font-weight="600">cpu</text>
       <rect x="46" y="6" width="254" height="24" rx="6" fill="#ffffff" fill-opacity="0.16"/>
-      <text x="46" y="52" fill="#7c968b">4.92 s</text>
+      <text x="46" y="52" fill="#7c968b">2.85 s</text>
       <text x="0" y="98" fill="#c3d6cd" font-weight="600">gpu</text>
-      <rect x="46" y="80" width="8" height="24" rx="3" fill="url(#ink)"/>
-      <text x="46" y="126" fill="#a3e635">0.15 s</text>
-      <text x="0" y="166" fill="#7c968b">407,529,010 values compared</text>
+      <rect x="46" y="80" width="9" height="24" rx="3" fill="url(#ink)"/>
+      <text x="46" y="126" fill="#a3e635">0.10 s, 29x</text>
+      <text x="0" y="166" fill="#7c968b">380,840 values match</text>
     </g>
   </g>
 </svg>

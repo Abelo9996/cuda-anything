@@ -3,15 +3,15 @@
     "kernels_rbf_rbf_kernel": {
       "cases": 25,
       "code_fingerprint": "dc1bad71709b791ba0c3f638cf8a434e3eb24249f1b63a533d12e7dbf6fdb7e6",
-      "device": "Apple M4 GPU (MPS)",
-      "enabled_at": "2026-12-08",
-      "fingerprint": "5702fc5293289f35f63e9c08167d596b2c36e837470523f940902b6d400b845d",
-      "max_rel_error": 5.834872354171239e-06,
-      "min_bytes": 65536,
+      "device": "NVIDIA GeForce RTX 4060",
+      "enabled_at": "2026-12-07",
+      "fingerprint": "d753dbfb49b9807aadc69a9f97990ced02d2f39f5e01555a870c6b6ceca740d6",
+      "max_rel_error": 5.857751148141688e-06,
+      "min_bytes": 16384,
       "mutates_arguments": false,
       "port": "cuda_ports/kernels_rbf_rbf_kernel.py",
       "spec": "kernels.rbf:rbf_kernel",
-      "speedup": 34.853,
+      "speedup": 25.676,
       "tolerance": {
         "atol": null,
         "rtol": null

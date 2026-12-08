@@ -1,49 +1,57 @@
 $ cuda-anything scan -- python run.py
-#  target                     share  time    calls  per call  note
--  -------------------------  -----  ------  -----  --------  ----
-1  kernels/rbf.py:rbf_kernel  49%    2.57 s  25     103.0 ms
+#  target                         share  time    calls  per call  note
+-  -----------------------------  -----  ------  -----  --------  ----
+1  nbody/forces.py:accelerations  47%    2.36 s  32     73.8 ms
 
-Run took 5.3 s. 'time' is the function's own code plus the library calls it makes.
+Run took 5.1 s. 'time' is the function's own code plus the library calls it makes.
 
-$ cuda-anything record kernels.rbf:rbf_kernel -- python run.py
-Saved 25 case(s) from 25 call(s) of kernels.rbf:rbf_kernel.
-The function took 4.92 s of a 6.2 s run (80%).
-Input sizes: 4.1 kB to 768.0 kB. Cases take 812.3 MB on disk.
+$ cuda-anything record nbody.forces:accelerations -- python run.py
+Saved 20 case(s) from 32 call(s) of nbody.forces:accelerations.
+The function took 4.65 s of a 4.9 s run (95%).
+Input sizes: 2.0 kB to 131.1 kB. Cases take 1.5 MB on disk.
+Skipped 12: duplicate input.
 
-$ cuda-anything verify kernels.rbf:rbf_kernel
-replayed 25/25 recorded call(s), 25/25 fresh input(s)
-largest float error: 3.04e-06 absolute, 5.83e-06 relative, over 407529010 values
+$ cuda-anything verify nbody.forces:accelerations
+replayed 20/20 recorded call(s), 20/20 fresh input(s)
+largest float error: 2.98e-13 absolute, 1.07e-11 relative, over 380840 values
 
 MATCH
-on Apple M4 GPU (MPS)
+on NVIDIA GeForce RTX 4060
 
-$ cuda-anything bench kernels.rbf:rbf_kernel
+$ cuda-anything bench nbody.forces:accelerations
 case  input     original  port     speedup
 ----  --------  --------  -------  -------
-0000  4.1 kB    137 us    1.9 ms   0.07x
-0002  4.1 kB    140 us    1.1 ms   0.12x
-0004  4.1 kB    136 us    1.2 ms   0.12x
-0006  16.4 kB   820 us    903 us   0.91x
-0008  16.4 kB   821 us    855 us   0.96x
-0010  65.5 kB   8.6 ms    1.1 ms   7.84x
-0012  65.5 kB   8.4 ms    1.3 ms   6.52x
-0014  65.5 kB   8.7 ms    1.1 ms   8.01x
-0016  262.1 kB  111.4 ms  4.1 ms   27.12x
-0018  262.1 kB  110.0 ms  4.8 ms   22.74x
-0020  768.0 kB  880.2 ms  23.0 ms  38.22x
-0022  768.0 kB  860.0 ms  20.4 ms  42.06x
-0024  768.0 kB  858.0 ms  20.3 ms  42.25x
+0000  2.0 kB    656 us    467 us   1.40x
+0001  2.0 kB    634 us    465 us   1.36x
+0003  2.0 kB    638 us    464 us   1.38x
+0005  2.0 kB    634 us    469 us   1.35x
+0007  2.0 kB    631 us    461 us   1.37x
+0008  8.2 kB    4.1 ms    474 us   8.59x
+0009  8.2 kB    4.1 ms    470 us   8.67x
+0011  8.2 kB    4.1 ms    460 us   8.82x
+0013  8.2 kB    4.1 ms    475 us   8.63x
+0015  8.2 kB    4.2 ms    476 us   8.72x
+0016  32.8 kB   40.2 ms   1.1 ms   36.25x
+0017  32.8 kB   40.3 ms   1.1 ms   36.40x
+0019  32.8 kB   40.0 ms   1.1 ms   36.17x
+0021  32.8 kB   40.3 ms   1.1 ms   36.46x
+0023  32.8 kB   40.5 ms   1.1 ms   36.50x
+0024  131.1 kB  522.5 ms  17.7 ms  29.55x
+0025  131.1 kB  524.4 ms  17.7 ms  29.65x
+0027  131.1 kB  524.7 ms  17.4 ms  30.23x
+0029  131.1 kB  527.8 ms  17.4 ms  30.39x
+0031  131.1 kB  524.3 ms  17.4 ms  30.20x
 
-first port call: 212.8 ms (includes one-time setup)
-all 25 benched case(s): original 4.92 s, port 147.2 ms, 33.40x
-The port wins from 65.5 kB of input upward. With that cutoff: 34.85x
+first port call: 162.3 ms (includes one-time setup)
+all 20 benched case(s): original 2.85 s, port 97.7 ms, 29.16x
+The port wins at every recorded input size.
 
-$ cuda-anything enable kernels.rbf:rbf_kernel && cuda-anything app -- python run.py
-whole program  best    worst
--------------  ------  ------
-ports off      5.24 s  7.16 s
-ports on       3.15 s  3.60 s
+$ cuda-anything enable nbody.forces:accelerations && cuda-anything app -- python run.py
+whole program  best      worst
+-------------  --------  --------
+ports off      4.84 s    4.96 s
+ports on       967.3 ms  984.6 ms
 
-3 run(s) each, alternating. Run-to-run spread: up to 1.37x.
-The whole program is 1.66x faster with ports on.
+3 run(s) each, alternating. Run-to-run spread: up to 1.02x.
+The whole program is 5.00x faster with ports on.
 Program output: identical.

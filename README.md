@@ -7,7 +7,8 @@
 <p align="center">
   <a href="https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml"><img src="https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-a3e635" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/ports-CuPy%20%C2%B7%20Numba%20%C2%B7%20PyTorch%20%C2%B7%20raw%20CUDA-2dd4bf" alt="Ports can use CuPy, Numba, PyTorch or raw CUDA">
+  <img src="https://img.shields.io/badge/measured%20on-RTX%204060%20%C2%B7%20Apple%20M4-2dd4bf" alt="Measured on an NVIDIA RTX 4060 and an Apple M4">
+  <img src="https://img.shields.io/badge/ports-CuPy%20%C2%B7%20PyTorch%20%C2%B7%20Numba-76a9fa" alt="Ports can use CuPy, PyTorch or Numba">
   <img src="https://img.shields.io/badge/agent%20skill-included-8ab8fb" alt="Agent skill included">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555" alt="MIT license"></a>
 </p>
@@ -16,9 +17,9 @@ A coding agent can write a GPU version of your function in a minute. Whether it 
 
 **cuda-anything checks it.** It finds the function worth porting, records how the original really behaves, replays those calls through the port, times both with transfers included, and only then switches the port in. On a machine without a GPU the original keeps running.
 
-<p align="center"><img src="docs/assets/demo.svg" alt="cuda-anything scan, record, verify, bench and app on the rbf example" width="760"></p>
+<p align="center"><img src="docs/assets/demo.svg" alt="cuda-anything scan, record, verify, bench and app on the nbody example, on an NVIDIA RTX 4060" width="760"></p>
 
-This is a real run of [`examples/rbf`](examples/rbf).
+This is a real run of [`examples/nbody`](examples/nbody) on an NVIDIA RTX 4060: the function is 29 times faster, the whole program 5 times faster, and 380,840 float64 values match the original.
 
 ## Install
 
@@ -32,13 +33,13 @@ Recording needs Python 3.12 or newer. Everything else runs on 3.9+.
 ## Use
 
 ```sh
-cuda-anything scan -- python run.py                       # what is slow
-cuda-anything record kernels.rbf:rbf_kernel -- python run.py
-cuda-anything port kernels.rbf:rbf_kernel                 # hands the task to your agent
-cuda-anything verify kernels.rbf:rbf_kernel               # same answers?
-cuda-anything bench kernels.rbf:rbf_kernel                # faster, and from what input size?
-cuda-anything enable kernels.rbf:rbf_kernel
-cuda-anything app -- python run.py                        # is the whole program faster?
+cuda-anything scan -- python run.py                          # what is slow
+cuda-anything record nbody.forces:accelerations -- python run.py
+cuda-anything port nbody.forces:accelerations                # hands the task to your agent
+cuda-anything verify nbody.forces:accelerations              # same answers?
+cuda-anything bench nbody.forces:accelerations               # faster, and from what input size?
+cuda-anything enable nbody.forces:accelerations
+cuda-anything app -- python run.py                           # is the whole program faster?
 ```
 
 | command | what it does |
@@ -66,13 +67,15 @@ cuda_anything.activate()
 
 ## Measured, not promised
 
-| example | device | the function | the whole program | values compared | largest relative error |
-|---|---|---|---|---|---|
-| [`rbf`](examples/rbf): kernel width sweep, float32 | Apple M4 GPU, PyTorch 2.15 | 4.92 s to 147 ms, **33.4x** | 5.24 s to 3.15 s, **1.66x** | 407,529,010 | 5.8e-06 |
+| example | port written with | device | the function | the whole program | values compared | largest relative error |
+|---|---|---|---|---|---|---|
+| [`nbody`](examples/nbody): gravity, float64 | CuPy 14.2 | NVIDIA RTX 4060 | 2.85 s to 98 ms, **29.2x** | 4.84 s to 0.97 s, **5.0x** | 380,840 | 1.1e-11 |
+| [`rbf`](examples/rbf): kernel sweep, float32 | PyTorch 2.14 | NVIDIA RTX 4060 | 4.27 s to 167 ms, **25.6x** | 4.63 s to 2.68 s, **1.73x** | 407,529,010 | 5.9e-06 |
+| [`rbf`](examples/rbf): same port, unchanged | PyTorch 2.15 | Apple M4 GPU | 4.92 s to 147 ms, **33.4x** | 5.24 s to 3.15 s, **1.66x** | 407,529,010 | 5.8e-06 |
 
-Both speedups are true and the gap matters. The function is 33 times faster. The program is 1.66 times faster, because loading the GPU library and warming it up costs about two and a half seconds of a five second run. `bench` reports the first number, `app` reports the second, and you should look at both.
+The NVIDIA machine is a Ryzen 7 5700X with an RTX 4060 (8 GB) on Windows 11, Python 3.13, NumPy 2.5. The transcripts are in [`docs/assets`](docs/assets).
 
-**No NVIDIA numbers yet.** Everything above was measured on an Apple GPU through PyTorch. The tool detects NVIDIA devices through CuPy, Numba and PyTorch, but no result from NVIDIA hardware has been produced or checked for this repository so far. They will be added to this table with the device named.
+Both columns are true and the gap between them matters. `bench` times the function. `app` times the program a user actually runs, startup included. In the `rbf` rows the function is 25 to 33 times faster but the program gains much less, because importing PyTorch takes about two seconds of a five second run. Look at both numbers before you keep a port.
 
 ## What makes a GPU port different to check
 
@@ -107,8 +110,11 @@ That is what the agent gets to work with: which case, which value, by how much.
 
 | device | reached through | status |
 |---|---|---|
-| NVIDIA (CUDA) | CuPy, Numba, PyTorch, raw kernels | detected and supported by design. Not yet measured in this repository. |
-| Apple GPU | PyTorch | measured, see above. float32 only, because the Apple backend has no float64. |
+| NVIDIA (CUDA) | CuPy, PyTorch | measured on an RTX 4060, see above |
+| NVIDIA (CUDA) | Numba, raw CUDA kernels | a port is any Python function, so these work the same way. No example in this repository yet. |
+| Apple GPU | PyTorch | measured on an M4. float32 only, because the Apple backend has no float64. |
+
+cuda-anything itself never imports a GPU library. It finds NVIDIA devices through `nvidia-smi`, so the only GPU code in your process is the port you chose to enable.
 
 ## Limits
 
@@ -117,6 +123,7 @@ That is what the agent gets to work with: which case, which value, by how much.
 - Functions must be deterministic and return picklable values. Methods work when the instance can be pickled. Generators and async functions are not supported.
 - Ports are host-in, host-out. Keeping data on the GPU across several ported functions is not supported yet, so port the function that contains the loop, not the small ones inside it.
 - Recorded cases can be large and stay out of version control by default. `record --max-gb` caps them.
+- The size cutoff is measured on the machine that ran `bench`. Run `bench` and `enable` again on the machine that will run the code.
 - `verify` and `bench` must run on the machine with the GPU.
 
 ## Use with a coding agent

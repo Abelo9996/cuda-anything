@@ -22,13 +22,20 @@ The recorded cases are not in the repository because they are large. `record` re
 
 ## Measured
 
-Apple M4 (16 GB), macOS, Python 3.13, NumPy 2.5, PyTorch 2.15 on the Apple GPU. Full transcript: [`docs/assets/demo.txt`](../../docs/assets/demo.txt).
+On an NVIDIA RTX 4060 (8 GB), Ryzen 7 5700X, Windows 11, Python 3.13, NumPy 2.5, PyTorch 2.14 with CUDA 13. Transcript: [`docs/assets/demo-rtx4060-rbf.txt`](../../docs/assets/demo-rtx4060-rbf.txt).
+
+| | original | port | |
+|---|---|---|---|
+| the function, 25 recorded calls | 4.27 s | 167 ms | 25.6x |
+| the whole program, startup included | 4.63 s | 2.68 s | 1.73x |
+
+On an Apple M4 (16 GB), macOS, Python 3.13, NumPy 2.5, PyTorch 2.15 on the Apple GPU, with the same port file. Transcript: [`docs/assets/demo-apple-m4.txt`](../../docs/assets/demo-apple-m4.txt).
 
 | | original | port | |
 |---|---|---|---|
 | the function, 25 recorded calls | 4.92 s | 147 ms | 33.4x |
 | the whole program, startup included | 5.24 s | 3.15 s | 1.66x |
 
-407,529,010 float32 values compared, largest relative error 5.8e-06. The port loses below 65.5 kB of input, so those calls stay on the CPU.
+On both machines 407,529,010 float32 values were compared, with a largest relative error of 5.9e-06. The port loses on the smallest inputs, so those calls stay on the CPU. The cutoff differs by machine (16 kB on the RTX 4060, 65 kB on the M4), which is why `bench` and `enable` should run where the code will run.
 
-The gap between 33x and 1.66x is the cost of loading the GPU library and warming it up, in a program that only runs for five seconds.
+The gap between 25x and 1.73x is the cost of importing PyTorch, about two seconds in a program that runs for five.

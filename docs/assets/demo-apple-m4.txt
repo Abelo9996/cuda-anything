@@ -1,0 +1,49 @@
+$ cuda-anything scan -- python run.py
+#  target                     share  time    calls  per call  note
+-  -------------------------  -----  ------  -----  --------  ----
+1  kernels/rbf.py:rbf_kernel  49%    2.57 s  25     103.0 ms
+
+Run took 5.3 s. 'time' is the function's own code plus the library calls it makes.
+
+$ cuda-anything record kernels.rbf:rbf_kernel -- python run.py
+Saved 25 case(s) from 25 call(s) of kernels.rbf:rbf_kernel.
+The function took 4.92 s of a 6.2 s run (80%).
+Input sizes: 4.1 kB to 768.0 kB. Cases take 812.3 MB on disk.
+
+$ cuda-anything verify kernels.rbf:rbf_kernel
+replayed 25/25 recorded call(s), 25/25 fresh input(s)
+largest float error: 3.04e-06 absolute, 5.83e-06 relative, over 407529010 values
+
+MATCH
+on Apple M4 GPU (MPS)
+
+$ cuda-anything bench kernels.rbf:rbf_kernel
+case  input     original  port     speedup
+----  --------  --------  -------  -------
+0000  4.1 kB    137 us    1.9 ms   0.07x
+0002  4.1 kB    140 us    1.1 ms   0.12x
+0004  4.1 kB    136 us    1.2 ms   0.12x
+0006  16.4 kB   820 us    903 us   0.91x
+0008  16.4 kB   821 us    855 us   0.96x
+0010  65.5 kB   8.6 ms    1.1 ms   7.84x
+0012  65.5 kB   8.4 ms    1.3 ms   6.52x
+0014  65.5 kB   8.7 ms    1.1 ms   8.01x
+0016  262.1 kB  111.4 ms  4.1 ms   27.12x
+0018  262.1 kB  110.0 ms  4.8 ms   22.74x
+0020  768.0 kB  880.2 ms  23.0 ms  38.22x
+0022  768.0 kB  860.0 ms  20.4 ms  42.06x
+0024  768.0 kB  858.0 ms  20.3 ms  42.25x
+
+first port call: 212.8 ms (includes one-time setup)
+all 25 benched case(s): original 4.92 s, port 147.2 ms, 33.40x
+The port wins from 65.5 kB of input upward. With that cutoff: 34.85x
+
+$ cuda-anything enable kernels.rbf:rbf_kernel && cuda-anything app -- python run.py
+whole program  best    worst
+-------------  ------  ------
+ports off      5.24 s  7.16 s
+ports on       3.15 s  3.60 s
+
+3 run(s) each, alternating. Run-to-run spread: up to 1.37x.
+The whole program is 1.66x faster with ports on.
+Program output: identical.

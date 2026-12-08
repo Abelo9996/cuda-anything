@@ -1,0 +1,22 @@
+{
+  "ports": {
+    "nbody_forces_accelerations": {
+      "cases": 20,
+      "code_fingerprint": "3805cdb7b61f92389bab4893ec5f791741bfb8423b4669ec2a9d802daf747c77",
+      "device": "NVIDIA GeForce RTX 4060",
+      "enabled_at": "2026-12-07",
+      "fingerprint": "b6e30e597d525ebd1d7d01faceb5c2457e937725d1bc2ce6b36b91517f0c7811",
+      "max_rel_error": 1.0722981705510561e-11,
+      "min_bytes": 0,
+      "mutates_arguments": false,
+      "port": "cuda_ports/nbody_forces_accelerations.py",
+      "spec": "nbody.forces:accelerations",
+      "speedup": 29.163,
+      "tolerance": {
+        "atol": null,
+        "rtol": null
+      }
+    }
+  },
+  "version": 1
+}

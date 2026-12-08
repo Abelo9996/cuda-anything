@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- GPU detection no longer imports CuPy, PyTorch or Numba into the process. It uses `nvidia-smi` and package metadata. This removed about two seconds of startup and a crash seen on Windows with CuPy and PyTorch both installed.
+- A port verified on one operating system is no longer reported as changed on another because of line endings.
+- Lock files store paths with forward slashes on every system.
+- New example `examples/nbody` (float64, CuPy), measured on an NVIDIA RTX 4060. `examples/rbf` now has NVIDIA numbers as well.
+
 ## 0.1.0
 
 First release.

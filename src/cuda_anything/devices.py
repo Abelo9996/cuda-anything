@@ -1,9 +1,10 @@
 """What GPU is here, if any.
 
-This module never imports a GPU library into the current process. Loading two
-of them side by side just to look for a device can crash (seen on Windows with
-CuPy and PyTorch each bringing their own CUDA runtime), and the port may want a
-different one anyway. NVIDIA devices are found through `nvidia-smi`, installed
+This module never imports a GPU library into the current process. An earlier
+version imported every installed one to look for a device. That cost about two
+seconds at startup, and on a Windows machine with both CuPy and PyTorch
+installed a verify run then ended with an access violation (the exact cause was
+not isolated). NVIDIA devices are now found through `nvidia-smi`, installed
 libraries through package metadata, and the Apple GPU through a short child
 process.
 """
