@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- A target can be a function or method inside an installed package, so a dependency can be ported without forking it.
+- `verify` compares objects that hold bound methods, functions and NumPy random state by content. A method's object is checked in full after the call.
+- New example `examples/minisom`: batch training of the MiniSom library, unmodified, measured on an NVIDIA RTX 4060.
+
 ## 0.1.1
 
 - GPU detection no longer imports CuPy, PyTorch or Numba into the process. It uses `nvidia-smi` and package metadata. This removed about two seconds of startup and a crash seen on Windows with CuPy and PyTorch both installed.

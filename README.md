@@ -21,6 +21,8 @@ A coding agent can write a GPU version of your function in a minute. Whether it 
 
 This is a real run of [`examples/nbody`](examples/nbody) on an NVIDIA RTX 4060: the function is 29 times faster, the whole program 5 times faster, and 380,840 float64 values match the original.
 
+It also works on code you did not write. [`examples/minisom`](examples/minisom) ports the batch training of the MiniSom library without touching its source: 15 times faster, whole program 5.4 times faster, every value of the trained model matching.
+
 ## Install
 
 ```sh
@@ -54,7 +56,7 @@ cuda-anything app -- python run.py                           # is the whole prog
 | `status` / `check` | shows enabled ports. `check` fails in CI when the original or the port changed since verification, and re-verifies where a GPU and the cases are present. |
 | `doctor` | shows what GPU and libraries are installed here. |
 
-A target is `package.module:function` or `path/to/file.py:function`.
+A target is `package.module:function`, `path/to/file.py:function` or `module:Class.method`. It can live in your project or in an installed package, so you can port a function inside a dependency without forking it.
 
 To use enabled ports, add two lines at the top of your entry point, before your own imports:
 
@@ -69,6 +71,7 @@ cuda_anything.activate()
 
 | example | port written with | device | the function | the whole program | values compared | largest relative error |
 |---|---|---|---|---|---|---|
+| [`minisom`](examples/minisom): batch training inside the [MiniSom](https://github.com/JustGlowing/minisom) library, unmodified | CuPy 14.2 | NVIDIA RTX 4060 | 9.59 s to 635 ms, **15.1x** | 10.13 s to 1.88 s, **5.4x** | 969,328 | 3.8e-12 |
 | [`nbody`](examples/nbody): gravity, float64 | CuPy 14.2 | NVIDIA RTX 4060 | 2.85 s to 98 ms, **29.2x** | 4.84 s to 0.97 s, **5.0x** | 380,840 | 1.1e-11 |
 | [`rbf`](examples/rbf): kernel sweep, float32 | PyTorch 2.14 | NVIDIA RTX 4060 | 4.27 s to 167 ms, **25.6x** | 4.63 s to 2.68 s, **1.73x** | 407,529,010 | 5.9e-06 |
 | [`rbf`](examples/rbf): same port, unchanged | PyTorch 2.15 | Apple M4 GPU | 4.92 s to 147 ms, **33.4x** | 5.24 s to 3.15 s, **1.66x** | 407,529,010 | 5.8e-06 |
@@ -120,7 +123,7 @@ cuda-anything itself never imports a GPU library. It finds NVIDIA devices throug
 
 - Python only: NumPy, SciPy and plain-Python functions.
 - It checks what your program exercised while recording, plus the shuffled replays. Inputs of a kind that never occurred are not covered.
-- Functions must be deterministic and return picklable values. Methods work when the instance can be pickled. Generators and async functions are not supported.
+- Functions must be deterministic and return picklable values. Methods work when the instance can be pickled, and the whole object is compared after the call. Generators and async functions are not supported.
 - Ports are host-in, host-out. Keeping data on the GPU across several ported functions is not supported yet, so port the function that contains the loop, not the small ones inside it.
 - Recorded cases can be large and stay out of version control by default. `record --max-gb` caps them.
 - The size cutoff is measured on the machine that ran `bench`. Run `bench` and `enable` again on the machine that will run the code.

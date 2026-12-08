@@ -1,0 +1,34 @@
+$ cuda-anything record minisom:MiniSom.train_batch_offline -- python run.py
+Saved 4 case(s) from 4 call(s) of minisom:MiniSom.train_batch_offline.
+The function took 9.64 s of a 10.2 s run (95%).
+Input sizes: 64.0 kB to 2.6 MB. Cases take 7.8 MB on disk.
+4 case(s) change their arguments in place. The port must do the same.
+
+$ cuda-anything verify minisom:MiniSom.train_batch_offline
+replayed 4/4 recorded call(s), 4/4 fresh input(s)
+largest float error: 8.44e-15 absolute, 3.79e-12 relative, over 969328 values
+
+MATCH
+on NVIDIA GeForce RTX 4060
+
+$ cuda-anything bench minisom:MiniSom.train_batch_offline
+case  input     original  port      speedup
+----  --------  --------  --------  -------
+0000  64.0 kB   56.7 ms   7.9 ms    7.20x
+0001  256.0 kB  294.8 ms  13.8 ms   21.41x
+0002  768.0 kB  1.36 s    78.6 ms   17.37x
+0003  2.6 MB    7.87 s    534.6 ms  14.72x
+
+first port call: 318.9 ms (includes one-time setup)
+all 4 benched case(s): original 9.59 s, port 634.8 ms, 15.10x
+The port wins at every recorded input size.
+
+$ cuda-anything enable minisom:MiniSom.train_batch_offline && cuda-anything app -- python run.py
+whole program  best     worst
+-------------  -------  -------
+ports off      10.13 s  10.19 s
+ports on       1.88 s   1.88 s
+
+3 run(s) each, alternating. Run-to-run spread: up to 1.01x.
+The whole program is 5.40x faster with ports on.
+Program output: identical.
