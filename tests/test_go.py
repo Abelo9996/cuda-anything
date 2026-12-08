@@ -1,6 +1,7 @@
 """`cuda-anything go` with scripted agents: the loop, the feedback, and the guard rails."""
 
 import json
+import shlex
 import sys
 import textwrap
 
@@ -17,13 +18,13 @@ WRONG_DTYPE = GOOD.replace("return (diff * diff).sum(axis=2)", "return (diff * d
 
 def write_agent(project, body: str) -> str:
     """A stand-in for a coding agent: reads the prompt on stdin, edits files."""
-    script = project.root / "agent.py"
+    script = project.root / "fixture agent.py"
     script.write_text(
         "import pathlib, sys\nprompt = sys.stdin.read()\nrounds = pathlib.Path('agent-rounds.txt')\n"
         "n = int(rounds.read_text()) + 1 if rounds.exists() else 1\nrounds.write_text(str(n))\n"
         "pathlib.Path(f'prompt-{n}.txt').write_text(prompt)\n" + textwrap.dedent(body)
     )
-    return f"{sys.executable} agent.py"
+    return shlex.join([sys.executable, script.name])
 
 
 def test_go_feeds_the_failure_back_and_enables_the_second_attempt(project):
