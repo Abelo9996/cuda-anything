@@ -104,9 +104,11 @@ def test_go_ports_a_function_inside_an_installed_package(project):
         "import time\n\nimport numpy as np\n\n\ndef fit(x):\n    return _solve(x)\n\n\n"
         "def _solve(x):\n    time.sleep(0.2)  # stands in for slow work\n    return np.sort(x) * 2.0\n"
     )
+    # Keep first-use NumPy imports and input generation outside the function being profiled.
     (project.root / "main.py").write_text(
         "import cuda_anything\n\ncuda_anything.activate()\n\nimport numpy as np\n\nfrom fakelib.core import fit\n\n\n"
-        "def work():\n    rng = np.random.default_rng(0)\n    return sum(float(fit(rng.normal(size=n)).sum()) for n in (50, 500, 5000))\n\n\nprint(f'{work():.6f}')\n"
+        "rng = np.random.default_rng(0)\ninputs = [rng.normal(size=n) for n in (50, 500, 5000)]\n\n\n"
+        "def work():\n    return sum(float(fit(x).sum()) for x in inputs)\n\n\nprint(f'{work():.6f}')\n"
     )
     agent = write_agent(project, """
         import re

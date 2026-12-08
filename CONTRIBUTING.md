@@ -3,8 +3,9 @@
 Bug reports and pull requests are welcome. Results from more GPUs are especially welcome: see "Add a measured example" below.
 
 ```sh
-uv venv --python 3.13 && uv pip install -e ".[dev]"
-pytest
+uv venv --python 3.13
+uv pip install -e ".[dev]"
+uv run --no-sync python -m pytest
 ```
 
 The tests need no GPU. They use plain NumPy functions as stand-in ports and set `CUDA_ANYTHING_FORCE_DEVICE=1`.
