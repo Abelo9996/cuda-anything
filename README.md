@@ -180,8 +180,9 @@ Then ask: *"Find the slowest function in this project and port it to the GPU wit
 ## Development
 
 ```sh
-uv venv --python 3.13 && uv pip install -e ".[dev]"
-pytest
+uv venv --python 3.13
+uv pip install -e ".[dev]"
+uv run --no-sync python -m pytest
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
