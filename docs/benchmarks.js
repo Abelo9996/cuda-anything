@@ -28,6 +28,7 @@ function readTranscript(text) {
   const speed = text.match(/The whole program is ([\d.]+)x faster/);
   const error = text.match(/([\d.e+-]+) relative, over (\d+) values/);
   const device = text.match(/^on (.+)$/m);
+  const firstCall = text.match(/^first port call: ([\d.]+ (?:us|ms|s)) \(includes one-time setup\)/m);
   const cases = Array.from(
     text.matchAll(
       /^(\d{4,})\s+([\d.]+ (?:B|kB|MB|GB))\s+([\d.]+ (?:us|ms|s))\s+([\d.]+ (?:us|ms|s))\s+([\d.]+)x\s*$/gm,
@@ -53,6 +54,7 @@ function readTranscript(text) {
     ],
     values: Number(error[2]),
     error: error[1],
+    firstCall: firstCall?.[1],
     cases,
     cutoff: cutoff?.[0],
   };
@@ -210,7 +212,11 @@ async function show() {
     const result = readTranscript(await response.text());
     if (current !== selection) return;
     device.textContent = result.device;
-    panels.replaceChildren(...result.panels.map(chart));
+    const [fn, app] = result.panels.map(chart);
+    if (result.firstCall) {
+      fn.append(element("p", "First port call including setup: " + result.firstCall));
+    }
+    panels.replaceChildren(fn, app);
     sizes.replaceChildren(inputSizes(result));
     validation.textContent =
       result.values.toLocaleString("en-US") +
