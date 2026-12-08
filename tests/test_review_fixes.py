@@ -4,6 +4,7 @@ import json
 import sys
 
 import numpy as np
+import pytest
 
 from conftest import needs_recording
 from cuda_anything.bench import Row, choose_cutoff
@@ -154,6 +155,34 @@ def test_app_says_when_no_call_reached_a_port(project, good_port):
     (project.root / "plain.py").write_text("from mathlib.core import pairwise\nimport numpy as np\npairwise(np.ones((4, 4)), np.ones((2, 4)))\n")
     never = project.run("app", "--runs", "1", "--", sys.executable, "plain.py", env=FORCE)
     assert "never called `cuda_anything.activate()`" in never.stdout
+
+
+@pytest.mark.parametrize(("calls", "ported_seconds", "expected_code", "saved"), [
+    ([None, 2], 0.5, 1, False),
+    ([2, 0], 0.5, 1, False),
+    ([0, 0], 0.5, 1, False),
+    ([2, 3], 0.5, 0, True),
+    ([2, 3], 2.0, 1, True),
+])
+def test_only_dispatched_repetitions_update_app_evidence(tmp_path, monkeypatch, capsys, calls, ported_seconds, expected_code, saved):
+    from cuda_anything import cli
+
+    path = tmp_path / "cuda-anything.lock"
+    path.write_text(json.dumps({"ports": {"demo": {}}, "app": {"speedup": 7.92}}))
+    original = path.read_bytes()
+    statuses = iter(None if n is None else (n, []) for n in calls)
+    def run_once(command, root, ports_on):
+        if ports_on:
+            return ported_seconds, 0, b"ok", next(statuses)
+        return 1.0, 0, b"ok", None
+
+    monkeypatch.setattr(cli, "_run_once", run_once)
+    assert cli.main(["--root", str(tmp_path), "app", "--runs", "2", "--json", "--", "demo"]) == expected_code
+    assert json.loads(capsys.readouterr().out)["port_calls"] == calls
+    if saved:
+        assert json.loads(path.read_text())["app"]["speedup"] == 1.0 / ported_seconds
+    else:
+        assert path.read_bytes() == original
 
 
 def test_device_report_requires_available_mps(monkeypatch):
