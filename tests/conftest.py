@@ -7,11 +7,14 @@ from pathlib import Path
 import pytest
 
 CORE = '''
+import time
+
 import numpy as np
 
 
 def pairwise(a, b):
     """Squared distance between every row of a and every row of b, one row at a time."""
+    time.sleep(0.004)  # stands in for slow work, so timing tests do not depend on a quiet machine
     out = np.empty((a.shape[0], b.shape[0]), dtype=a.dtype)
     for i in range(a.shape[0]):
         diff = b - a[i]
