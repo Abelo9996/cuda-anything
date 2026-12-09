@@ -231,13 +231,14 @@ def test_port_changes_clear_only_the_whole_program_timing(tmp_path, monkeypatch)
     from cuda_anything.targets import resolve
 
     (tmp_path / "demo.py").write_text("def first(x): return x\ndef second(x): return x\n")
-    monkeypatch.setattr(cli, "fingerprint", lambda *args: "verified")
+    from cuda_anything.compare import Tolerance
     monkeypatch.setattr(cli, "code_fingerprint", lambda target: target.slug)
     for name in ("first", "second"):
         target = resolve("demo:" + name, tmp_path)
         target.state_dir.mkdir(parents=True)
-        (target.state_dir / "verify.json").write_text(json.dumps({"ok": True, "fingerprint": "verified"}))
-        (target.state_dir / "bench.json").write_text(json.dumps({"port_wins_somewhere": True}))
+        verified = cli.fingerprint(target, [], Tolerance())
+        (target.state_dir / "verify.json").write_text(json.dumps({"ok": True, "fingerprint": verified}))
+        (target.state_dir / "bench.json").write_text(json.dumps({"port_wins_somewhere": True, "input_fingerprint": cli.input_digest(target, []).hexdigest()}))
 
     def command(*args):
         assert cli.main(["--root", str(tmp_path), *args]) == 0
@@ -257,7 +258,7 @@ def test_port_changes_clear_only_the_whole_program_timing(tmp_path, monkeypatch)
     assert "app" not in lock.read(tmp_path)
     save_timing()
     bench = resolve("demo:second", tmp_path).state_dir / "bench.json"
-    bench.write_text(json.dumps({"port_wins_somewhere": True, "min_bytes": 100}))
+    bench.write_text(json.dumps({**json.loads(bench.read_text()), "min_bytes": 100}))
     command("enable", "demo:second")
     assert "app" not in lock.read(tmp_path)
 
@@ -268,3 +269,23 @@ def test_port_changes_clear_only_the_whole_program_timing(tmp_path, monkeypatch)
     command("report", "--out", str(out))
     assert "Whole program" not in (out / "cuda-anything-report.md").read_text()
     assert "whole program" not in (out / "cuda-anything-card.svg").read_text()
+
+def test_enable_requires_timing_for_the_current_port(tmp_path, capsys):
+    from cuda_anything import cli
+    from cuda_anything.compare import Tolerance
+    from cuda_anything.targets import resolve
+
+    (tmp_path / "demo.py").write_text("def work(x): return x")
+    target = resolve("demo:work", tmp_path)
+    target.port_file.parent.mkdir(exist_ok=True)
+    target.port_file.write_text("def work(x): return x")
+    target.state_dir.mkdir(parents=True)
+    bench = target.state_dir / "bench.json"
+    bench.write_text(json.dumps({"port_wins_somewhere": True, "input_fingerprint": cli.input_digest(target, []).hexdigest()}))
+
+    target.port_file.write_text("def work(x): return x.copy()")
+    verified = cli.fingerprint(target, [], Tolerance())
+    (target.state_dir / "verify.json").write_text(json.dumps({"ok": True, "fingerprint": verified}))
+    assert cli.main(["--root", str(tmp_path), "enable", target.spec]) == 1
+    assert "Run bench again" in capsys.readouterr().err
+    assert not (tmp_path / "cuda-anything.lock").exists()

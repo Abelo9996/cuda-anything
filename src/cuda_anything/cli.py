@@ -21,7 +21,7 @@ from .compare import Tolerance
 from .runner import launchable, run_with_probe
 from .scan import rank
 from .targets import PORTS_DIR, STATE_DIR, Target, TargetError, function_source, load_original, resolve
-from .verify import code_fingerprint, fingerprint, fresh_note
+from .verify import code_fingerprint, fingerprint, fresh_note, input_digest, verification_fingerprint
 from .verify import save as save_verify
 from .verify import verify as run_verify
 
@@ -524,12 +524,16 @@ def cmd_enable(args, command) -> int:
         return FAIL
     verified = json.loads(verify_path.read_text())
     benched = json.loads(bench_path.read_text())
-    current = fingerprint(target, load_cases(target.cases_dir), _tolerance(args))
+    inputs = input_digest(target, load_cases(target.cases_dir))
+    current = verification_fingerprint(inputs, _tolerance(args))
     if not verified.get("ok"):
         print("The last verify did not pass. Not enabling.", file=sys.stderr)
         return FAIL
     if verified.get("fingerprint") != current:
         print("The original, the port or the cases changed since the last verify. Run verify again.", file=sys.stderr)
+        return FAIL
+    if benched.get("input_fingerprint") != inputs.hexdigest():
+        print("The saved benchmark does not match the current code and cases. Run bench again.", file=sys.stderr)
         return FAIL
     if not benched.get("port_wins_somewhere"):
         print("No size cutoff saved the required 10% of total recorded time. Not enabling.", file=sys.stderr)

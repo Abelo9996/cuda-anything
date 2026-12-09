@@ -16,6 +16,7 @@ from pathlib import Path
 from . import devices
 from .cases import Case, invoke, load_cases
 from .targets import Target, load_original, load_port
+from .verify import input_digest
 
 MAX_BENCH_CASES = 40
 
@@ -40,6 +41,7 @@ class BenchReport:
     min_bytes: int = 0  # use the port only for inputs at least this large
     never: bool = False  # no cutoff met the aggregate savings threshold
     device: dict = field(default_factory=dict)
+    input_fingerprint: str = ""
 
     @property
     def original_total(self) -> float:
@@ -65,6 +67,7 @@ class BenchReport:
     def to_json(self) -> dict:
         return {
             "target": self.target,
+            "input_fingerprint": self.input_fingerprint,
             "cases": len(self.rows),
             "original_seconds": self.original_total,
             "port_seconds": self.port_total,
@@ -119,6 +122,7 @@ def bench(target: Target, budget: float = 0.3, max_runs: int = 7) -> BenchReport
     cases = load_cases(target.cases_dir)
     if not cases:
         return report
+    report.input_fingerprint = input_digest(target, cases).hexdigest()
     if len(cases) > MAX_BENCH_CASES:
         ordered = sorted(cases, key=lambda c: c.nbytes)
         step = len(ordered) / MAX_BENCH_CASES
