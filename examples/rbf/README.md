@@ -35,6 +35,10 @@ The recorded cases are not in the repository because they are large. `record` re
 
 ## Measured
 
+![RBF function speedup for the RTX 4060 and Apple M4 at five input sizes, with the CPU baseline at 1×.](../../docs/assets/rbf-crossover.png)
+
+The chart uses the 13 case timings printed in each transcript. The points are medians for each input size, and the bars show the range. To contribute a measurement from another machine, include your cutoff and device in the [benchmark form](https://github.com/Abelo9996/cuda-anything/issues/new?template=benchmark.yml).
+
 The tables below use the linked console transcripts. Their function rows time all 25 cases on the port. The saved card uses the lock’s dispatch cutoff, which keeps small inputs on the CPU. The lock and console transcript also contain separate whole-program timings.
 
 On an NVIDIA RTX 4060 (8 GB), Ryzen 7 5700X, Windows 11, Python 3.13, NumPy 2.5, PyTorch 2.14 with CUDA 13. Transcript: [`docs/assets/demo-rtx4060-rbf.txt`](../../docs/assets/demo-rtx4060-rbf.txt).
@@ -51,6 +55,6 @@ On an Apple M4 (16 GB), macOS, Python 3.13, NumPy 2.5, PyTorch 2.15 on the Apple
 | the function, 25 recorded calls | 4.92 s | 147 ms | 33.4x |
 | the whole program, startup included | 5.24 s | 3.15 s | 1.66x |
 
-On both machines 407,529,010 float32 values were compared, with a largest relative error of 5.9e-06. The port loses on the smallest inputs, so those calls stay on the CPU. The cutoff differs by machine (16 kB on the RTX 4060, 65 kB on the M4), which is why `bench` and `enable` should run where the code will run.
+Each run compared 407,529,010 float32 values. The largest relative error was 5.86e-06 on the RTX 4060 and 5.83e-06 on the M4. The port loses on the smallest inputs, so those calls stay on the CPU. The cutoff differs by machine (16 kB on the RTX 4060, 65 kB on the M4), which is why `bench` and `enable` should run where the code will run.
 
 The gap between 25x and 1.73x is the cost of importing PyTorch, about two seconds in a program that runs for five.
