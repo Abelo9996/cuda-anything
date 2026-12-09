@@ -346,12 +346,10 @@ def cmd_bench(args, command) -> int:
     print(f"\nfirst port call: {_secs(report.cold_seconds)} (includes one-time setup)")
     print(f"all {len(rows)} benched case(s): original {_secs(report.original_total)}, port {_secs(report.port_total)}, {report.speedup_all:.2f}x")
     if report.never:
-        print("The port is not faster on any recorded input. It will not be enabled.")
+        print("No size cutoff saved the required 10% of total recorded time. The port will stay disabled.")
         return FAIL
-    if report.min_bytes:
-        print(f"The port wins from {_size(report.min_bytes)} of input upward. With that cutoff: {report.speedup_dispatched:.2f}x")
-    else:
-        print("The port wins at every recorded input size.")
+    policy = f"use the port from {_size(report.min_bytes)} of input upward" if report.min_bytes else "use the port for all recorded inputs"
+    print(f"Best dispatch policy: {policy}. Speedup across the recorded calls: {report.speedup_dispatched:.2f}x")
     return OK
 
 
@@ -534,7 +532,7 @@ def cmd_enable(args, command) -> int:
         print("The original, the port or the cases changed since the last verify. Run verify again.", file=sys.stderr)
         return FAIL
     if not benched.get("port_wins_somewhere"):
-        print("The port is not faster on any recorded input. Not enabling.", file=sys.stderr)
+        print("No size cutoff saved the required 10% of total recorded time. Not enabling.", file=sys.stderr)
         return FAIL
     if not target.module:
         print(f"{target.file} is not importable as a module, so it cannot be switched at run time.", file=sys.stderr)

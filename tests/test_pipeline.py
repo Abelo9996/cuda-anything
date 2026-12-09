@@ -145,7 +145,7 @@ def test_slower_port_is_not_enabled(project):
     """)
     project.run("verify", TARGET, check=True)
     bench = project.run("bench", TARGET, "--budget", "0.05")
-    assert bench.returncode == 1 and "not faster" in bench.stdout
+    assert bench.returncode == 1 and "No size cutoff saved" in bench.stdout
     assert project.run("enable", TARGET).returncode == 1
 
 

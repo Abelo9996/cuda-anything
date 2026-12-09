@@ -176,10 +176,10 @@ def go(root: Path, command: list, agent: str, target_spec, rounds: int, agent_ti
         save_bench(target, benched)
         if benched.never:
             summary = f"original {benched.original_total:.3g} s, port {benched.port_total:.3g} s over {len(benched.rows)} recorded calls"
-            say(f"  bench: the port matches but is not faster on any recorded input ({summary})")
+            say(f"  bench: the port matches but no size cutoff saved the required 10% of total recorded time ({summary})")
             feedback = FEEDBACK.format(
                 round=number,
-                reason=f"The port gives the right answers but is not faster on any recorded input ({summary}, transfers included). "
+                reason=f"The port gives the right answers but no size cutoff saved the required 10% of total recorded time ({summary}, transfers included). "
                 "Reduce the number of device calls and transfers, or say that this function is not worth porting.",
                 port_file=port_file,
             )
