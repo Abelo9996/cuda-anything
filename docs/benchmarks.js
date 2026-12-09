@@ -79,15 +79,15 @@ function element(tag, content, className) {
   return node;
 }
 
-function chart([title, original, port, ratio]) {
+function chart([title, original, port, ratio], labels) {
   const panel = element("section", "", "panel");
   const heading = element("div", "", "heading");
   heading.append(element("h3", title), element("strong", ratio + "× faster"));
   panel.append(heading);
   const scale = Math.max(seconds(original), seconds(port));
   for (const [name, label, style] of [
-    ["CPU", original, "cpu"],
-    ["GPU", port, "gpu"],
+    [labels[0], original, "cpu"],
+    [labels[1], port, "gpu"],
   ]) {
     const row = element("div", "", "timing");
     const track = element("div", "", "track");
@@ -219,7 +219,8 @@ async function show() {
     const result = readTranscript(await response.text());
     if (current !== selection) return;
     device.textContent = result.device;
-    const [fn, app] = result.panels.map(chart);
+    const fn = chart(result.panels[0], ["Original", "Port"]);
+    const app = chart(result.panels[1], ["Ports off", "Ports on"]);
     if (result.firstCall) {
       fn.append(element("p", "First port call including setup: " + result.firstCall));
     }
