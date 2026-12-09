@@ -117,7 +117,7 @@ How small is too small for the GPU? In the recorded RBF kernel runs, the port fi
 
 The card above is what `cuda-anything report` writes. The NVIDIA machine is a Ryzen 7 5700X with an RTX 4060 (8 GB) on Windows 11, Python 3.13, NumPy 2.5. The transcripts are in [`docs/assets`](docs/assets).
 
-Both columns are true and the gap between them matters. `bench` times the function. `app` times the program a user actually runs, startup included. In the `rbf` rows the function is 25 to 33 times faster but the program gains much less, because importing PyTorch takes about two seconds of a five second run. Look at both numbers before you keep a port.
+For RBF on the RTX 4060, the function benchmark reported 25.6× and the complete program ran 1.73× faster. The program timing includes Python startup, imports and work outside the ported function. The [RBF timing breakdown](examples/rbf/README.md#first-call-and-warm-cases) gives the first port call and warm case timings for each device.
 
 ## What makes a GPU port different to check
 
