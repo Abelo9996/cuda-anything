@@ -57,4 +57,11 @@ On an Apple M4 (16 GB), macOS, Python 3.13, NumPy 2.5, PyTorch 2.15 on the Apple
 
 Each run compared 407,529,010 float32 values. The largest relative error was 5.86e-06 on the RTX 4060 and 5.83e-06 on the M4. The port loses on the smallest inputs, so those calls stay on the CPU. The cutoff differs by machine (16 kB on the RTX 4060, 65 kB on the M4), which is why `bench` and `enable` should run where the code will run.
 
-The gap between 25x and 1.73x is the cost of importing PyTorch, about two seconds in a program that runs for five.
+### First call and warm cases
+
+| Device transcript | First port call, including setup | Warm port time, 4.1 kB inputs |
+| --- | ---: | ---: |
+| [RTX 4060](../../docs/assets/demo-rtx4060-rbf.txt) | 200.4 ms | 0.334 ms |
+| [Apple M4](../../docs/assets/demo-apple-m4.txt) | 212.8 ms | 1.2 ms |
+
+The warm column is the median of the three printed 4.1 kB cases. Each case reports its best timed call, including transfers. The first call was timed separately after loading the port. The whole-program measurement also includes imports, startup and the rest of the workload. The transcripts give their combined time.
