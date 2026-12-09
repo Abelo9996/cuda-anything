@@ -42,7 +42,7 @@ function readTranscript(text) {
     }),
   );
   const cutoff = text.match(
-    /^The port wins (?:at every recorded input size|from [\d.]+ (?:B|kB|MB|GB) of input upward)\./m,
+    /^The port wins (?:at every recorded input size|from [\d.]+ (?:B|kB|MB|GB) of input upward)\.(?: With that cutoff: [\d.]+x)?/m,
   );
   if (!times || !off || !on || !speed || !error || !device)
     throw new Error("Missing benchmark result");
