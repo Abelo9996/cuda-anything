@@ -259,7 +259,7 @@ h3 {
 }
 .timing {
   display: grid;
-  grid-template-columns: 30px 1fr 80px;
+  grid-template-columns: 9ch minmax(0, 1fr) 80px;
   align-items: center;
   gap: 12px;
   margin-top: 9px;
