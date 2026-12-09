@@ -221,6 +221,21 @@ def test_line_endings_do_not_make_a_port_stale(project, good_port):
     assert project.python(env=FORCE).stdout.splitlines()[1] != "GPU_CALLS 0"  # how many depends on the measured size cutoff
 
 
+def test_reports_preserve_program_output_comparison():
+    from cuda_anything.card import card, markdown
+
+    app = {"original_seconds": 2.0, "ported_seconds": 1.0, "speedup": 2.0}
+    for result in (True, False, None):
+        if result is None:
+            app.pop("same_output")
+        else:
+            app["same_output"] = result
+        for render in (card, markdown):
+            report = render({"app": app})
+            assert ("same output" in report) == (result is True)
+            assert ("output differed between runs" in report) == (result is False)
+
+
 def test_report_writes_a_card_and_a_table(project, good_port):
     project.record(TARGET)
     project.write_port(SLUG, good_port)
