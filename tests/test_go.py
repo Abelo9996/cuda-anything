@@ -35,7 +35,7 @@ def test_go_feeds_the_failure_back_and_enables_the_second_attempt(project):
         port = pathlib.Path({PORT!r})
         port.write_text({WRONG_DTYPE!r} if n == 1 else {GOOD!r})
     """)
-    done = project.run("go", "--agent", agent, "--", sys.executable, "main.py", env=FORCE)
+    done = project.run("go", "--agent", agent, "--rtol", "1e-9", "--atol", "0", "--", sys.executable, "main.py", env=FORCE)
     assert done.returncode == 0, done.stdout + done.stderr
     assert (project.root / "agent-rounds.txt").read_text() == "2"
     first, second = (project.root / "prompt-1.txt").read_text(), (project.root / "prompt-2.txt").read_text()
@@ -43,6 +43,7 @@ def test_go_feeds_the_failure_back_and_enables_the_second_attempt(project):
     assert "MISMATCH" in second and "dtype differs" in second
     lock = json.loads((project.root / "cuda-anything.lock").read_text())
     assert "mathlib_core_pairwise" in lock["ports"] and "app" in lock
+    assert lock["ports"]["mathlib_core_pairwise"]["tolerance"] == {"rtol": 1e-9, "atol": 0.0}
     assert "scan: mathlib/core.py:pairwise" in done.stdout
     assert (project.root / "cuda-anything-card.svg").is_file()
 

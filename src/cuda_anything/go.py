@@ -185,7 +185,12 @@ def go(root: Path, command: list, agent: str, target_spec, rounds: int, agent_ti
             )
             continue
         say(f"  bench: {benched.speedup_dispatched:.2f}x on the function")
-        if cli_main(base + ["enable", target.spec]) != 0:
+        enable = base + ["enable", target.spec]
+        if tol.rtol is not None:
+            enable.extend(["--rtol", str(tol.rtol)])
+        if tol.atol is not None:
+            enable.extend(["--atol", str(tol.atol)])
+        if cli_main(enable) != 0:
             return 1
         cli_main(base + ["app", "--", *command])
         cli_main(base + ["report"])
