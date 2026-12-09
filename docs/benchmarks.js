@@ -46,6 +46,8 @@ function readTranscript(text) {
     }),
   );
   const cutoff = text.match(
+    /^Best dispatch policy: use the port (?:for all recorded inputs|from [\d.]+ (?:B|kB|MB|GB) of input upward)\. Speedup across the recorded calls: [\d.]+x$/m,
+  ) ?? text.match(
     /^The port wins (?:at every recorded input size|from [\d.]+ (?:B|kB|MB|GB) of input upward)\.(?: With that cutoff: [\d.]+x)?/m,
   );
   if (!times || !off || !on || !speed || !error || !device)
