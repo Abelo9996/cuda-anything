@@ -15,6 +15,14 @@ def secs(seconds: float) -> str:
     return f"{seconds * 1e6:.0f} us"
 
 
+def output_note(app: dict) -> str:
+    if app.get("same_output") is True:
+        return ", same output"
+    if app.get("same_output") is False:
+        return ", output differed between runs"
+    return ""
+
+
 def card(lock: dict) -> str:
     ports = lock.get("ports", {})
     app = lock.get("app") or {}
@@ -50,8 +58,7 @@ def card(lock: dict) -> str:
     if app:
         out.append(f'<line x1="{pad}" y1="{y - 22}" x2="{width - pad}" y2="{y - 22}" stroke="#ffffff" stroke-opacity="0.12"/>')
         out.append(f'<text x="{pad}" y="{y + 8}" font-size="15" font-weight="600" fill="#e8f3ee">whole program, startup included</text>')
-        same = ", same output" if app.get("same_output") else ""
-        out.append(f'<text x="{pad}" y="{y + 32}" font-size="13" fill="#9db5aa">{secs(app["original_seconds"])} to {secs(app["ported_seconds"])}{same}</text>')
+        out.append(f'<text x="{pad}" y="{y + 32}" font-size="13" fill="#9db5aa">{secs(app["original_seconds"])} to {secs(app["ported_seconds"])}{output_note(app)}</text>')
         out.append(f'<text x="{width - pad}" y="{y + 22}" font-size="28" font-weight="700" fill="#e8f3ee" text-anchor="end">{app["speedup"]:.1f}x</text>')
     out.append("</g></svg>")
     return "\n".join(out) + "\n"
@@ -66,7 +73,7 @@ def markdown(lock: dict) -> str:
         lines.append(f"| `{entry['spec']}` | {before} | {after} | {entry.get('speedup', 0):.1f}x | {checked} |")
     app = lock.get("app")
     if app:
-        lines += ["", f"Whole program, startup included: {secs(app['original_seconds'])} to {secs(app['ported_seconds'])} ({app['speedup']:.1f}x)."]
+        lines += ["", f"Whole program, startup included: {secs(app['original_seconds'])} to {secs(app['ported_seconds'])} ({app['speedup']:.1f}x){output_note(app)}."]
     device = next((entry.get("device") for entry in lock.get("ports", {}).values() if entry.get("device")), None)
     if device:
         lines += ["", f"Measured on {device} with [cuda-anything](https://github.com/Abelo9996/cuda-anything)."]
