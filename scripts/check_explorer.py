@@ -29,10 +29,14 @@ try:
                   .replace("3.15 s  3.60 s", "600 us  600 us")
                   .replace("1.66x faster", "1.50x SLOWER")
                   .replace("Program output: identical.", "Program output: differs between runs."))
+        policy = ("Best dispatch policy: use the port from 65.5 kB of input upward. "
+                  "Speedup across the recorded calls: 34.85x")
+        slower = slower.replace("The port wins from 65.5 kB of input upward. With that cutoff: 34.85x", policy)
         page.route("**/demo-apple-m4.txt", lambda route: route.fulfill(body=slower))
         page.reload()
         expect(app).to_contain_text("1.50× slower")
         expect(app).to_contain_text("400 us")
+        expect(page.locator("#input-sizes")).to_contain_text(policy)
         expect(app).to_contain_text("Program output: differs between runs.")
         width = app.locator(".gpu").evaluate("(e) => e.style.width")
         assert width == "100%", width
