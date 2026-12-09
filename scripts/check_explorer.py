@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
 import shutil
 from threading import Thread
 
@@ -45,6 +46,10 @@ try:
         page.reload()
         expect(app).to_contain_text("1.50× slower")
         expect(app).not_to_contain_text("Program output:")
+        card = docs.parent / "examples/sklearn-mds/cuda-anything-card.svg"
+        page.goto(card.as_uri())
+        result = page.get_by_role("img", name="cuda-anything results on NVIDIA GeForce RTX 4060")
+        expect(result).to_have_accessible_description(re.compile(r"_smacof_single: 13.6x speedup.*26,485,428 values match.*Whole program including startup: 41.29 s to 5.21 s, 7.9x speedup, same output"))
         browser.close()
 finally:
     server.shutdown()
