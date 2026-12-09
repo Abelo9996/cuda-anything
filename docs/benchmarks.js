@@ -23,8 +23,9 @@ function readTranscript(text) {
   const times = text.match(
     /^all \d+ benched case\(s\): original ([\d.]+ (?:ms|s)), port ([\d.]+ (?:ms|s)), ([\d.]+)x/m,
   );
-  const off = text.match(/^ports off\s+([\d.]+ (?:ms|s))/m);
-  const on = text.match(/^ports on\s+([\d.]+ (?:ms|s))/m);
+  const off = text.match(/^ports off\s+([\d.]+ (?:ms|s))(?:\s+([\d.]+ (?:ms|s)))?/m);
+  const on = text.match(/^ports on\s+([\d.]+ (?:ms|s))(?:\s+([\d.]+ (?:ms|s)))?/m);
+  const repeats = text.match(/^(\d+) run\(s\) each, alternating\. Run-to-run spread: up to ([\d.]+)x\./m);
   const speed = text.match(/The whole program is ([\d.]+)x faster/);
   const error = text.match(/([\d.e+-]+) relative, over (\d+) values/);
   const device = text.match(/^on (.+)$/m);
@@ -54,6 +55,9 @@ function readTranscript(text) {
     ],
     values: Number(error[2]),
     error: error[1],
+    repetitions: repeats && off[2] && on[2]
+      ? { count: repeats[1], spread: repeats[2], slowestOff: off[2], slowestOn: on[2] }
+      : null,
     firstCall: firstCall?.[1],
     cases,
     cutoff: cutoff?.[0],
@@ -215,6 +219,14 @@ async function show() {
     const [fn, app] = result.panels.map(chart);
     if (result.firstCall) {
       fn.append(element("p", "First port call including setup: " + result.firstCall));
+    }
+    if (result.repetitions) {
+      const { count, spread, slowestOff, slowestOn } = result.repetitions;
+      app.append(element("p",
+        `Bars show the fastest of ${count} alternating runs per configuration. ` +
+        `Slowest runs took ${slowestOff} with ports off and ${slowestOn} with ports on. ` +
+        `The largest run-to-run spread was ${spread}×.`,
+      ));
     }
     panels.replaceChildren(fn, app);
     sizes.replaceChildren(inputSizes(result));
