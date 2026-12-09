@@ -120,3 +120,18 @@ def test_tolerance_requires_finite_nonnegative_bounds():
             with pytest.raises(ValueError, match=field):
                 Tolerance(**{field: invalid})
     assert Tolerance(rtol=0, atol=0).for_itemsize(8) == (0, 0)
+
+
+def test_masked_array_fill_value_survives_export():
+    reference = np.ma.array([1, 2], mask=[False, True], fill_value=-999)
+    candidate = np.ma.array([1, 9], mask=reference.mask, fill_value=0)
+    assert reference.filled().tolist() == [1, -999]
+    assert candidate.filled().tolist() == [1, 0]
+    assert compare(reference, candidate)[0].where == "result.fill_value"
+    candidate.fill_value = reference.fill_value
+    assert compare(reference, candidate) == []
+
+
+def test_nan_fill_values_match():
+    values = np.ma.array([1.0], mask=[True], fill_value=np.nan)
+    assert compare(values, values.copy()) == []
