@@ -192,6 +192,7 @@ async function show() {
   const id = Object.hasOwn(runs, key) ? key : "mds";
   const run = runs[id];
   const current = ++selection;
+  document.getElementById("rbf-comparison").hidden = run.example !== "rbf";
   document.querySelectorAll("#runs a").forEach((link) => {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");

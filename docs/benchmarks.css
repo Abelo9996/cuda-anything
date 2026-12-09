@@ -290,6 +290,24 @@ h3 {
   color: var(--muted);
   font-size: 14px;
 }
+#rbf-comparison {
+  margin: 1rem 0;
+}
+#rbf-comparison summary {
+  cursor: pointer;
+}
+#rbf-comparison figure {
+  margin: 0.75rem 0;
+}
+#rbf-comparison img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+#rbf-comparison figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
 .sources {
   justify-content: flex-start;
   flex-wrap: wrap;
