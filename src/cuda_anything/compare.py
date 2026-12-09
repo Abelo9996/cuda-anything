@@ -97,6 +97,10 @@ def _compare_arrays(expected: np.ndarray, actual: Any, tol: Tolerance, where: st
     if isinstance(expected, np.ma.MaskedArray):
         if not np.array_equal(np.ma.getmaskarray(expected), np.ma.getmaskarray(actual)):
             return [Diff(where, "masks differ")]
+        # Callers use the fill value as a missing-data sentinel when exporting.
+        fill_diffs = compare(expected.fill_value, actual.fill_value, Tolerance(rtol=0, atol=0), where + ".fill_value")
+        if fill_diffs:
+            return fill_diffs
         return _compare_arrays(np.asarray(expected.filled(0)), np.asarray(actual.filled(0)), tol, where, stats)
     if type(expected) is not np.ndarray:
         expected, actual = np.asarray(expected), np.asarray(actual)
