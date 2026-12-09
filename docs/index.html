@@ -69,6 +69,17 @@
           <div id="panels"></div>
           <div id="validation"></div>
           <div id="input-sizes"></div>
+          <details id="rbf-comparison" hidden>
+            <summary>Compare the RBF crossover on both GPUs</summary>
+            <figure>
+              <a href="assets/rbf-crossover.png"><img src="assets/rbf-crossover.png" loading="lazy"
+                alt="The first recorded input size where the port beat its CPU was 16.4 kB on the RTX 4060 and 65.5 kB on the Apple M4."></a>
+              <figcaption>Each GPU is compared with its own CPU baseline. Points show median function speedup at each input size. Bars span the printed cases.
+                <a href="assets/demo-rtx4060-rbf.txt">RTX 4060 timings</a> · <a href="assets/demo-apple-m4.txt">Apple M4 timings</a> ·
+                <a href="https://github.com/Abelo9996/cuda-anything/tree/main/examples/rbf#reproduce-the-saved-result-card-on-a-cpu">Rebuild the saved result card</a>
+              </figcaption>
+            </figure>
+          </details>
           <div class="sources">
             <a id="raw" href="assets/demo-rtx4060-sklearn-mds.txt"
               >Read transcript ↗</a
