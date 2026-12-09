@@ -75,15 +75,25 @@ class VerifyReport:
         }
 
 
-def fingerprint(target: Target, cases: list, tol: Tolerance) -> str:
-    """Changes when the original, the port, the recorded cases or the tolerance change."""
+def input_digest(target: Target, cases: list):
+    """Hash the code and case data shared by timing and verification."""
     digest = hashlib.sha256()
     digest.update(_source_bytes(target))
     digest.update(b"\0")
     for case in cases:
         digest.update(case.sha256().encode())
+    return digest
+
+
+def verification_fingerprint(inputs, tol: Tolerance) -> str:
+    digest = inputs.copy()
     digest.update(json.dumps([tol.rtol, tol.atol]).encode())
     return digest.hexdigest()
+
+
+def fingerprint(target: Target, cases: list, tol: Tolerance) -> str:
+    return verification_fingerprint(input_digest(target, cases), tol)
+
 
 
 def _source_bytes(target: Target) -> bytes:
