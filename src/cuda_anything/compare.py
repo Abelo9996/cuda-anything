@@ -8,6 +8,7 @@ strings, structure, NaN and infinity positions) must match exactly.
 
 from __future__ import annotations
 
+import math
 import types
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -26,6 +27,16 @@ DEFAULT_TOLERANCE = {
 class Tolerance:
     rtol: Optional[float] = None
     atol: Optional[float] = None
+
+    def __post_init__(self):
+        for name, value in (("rtol", self.rtol), ("atol", self.atol)):
+            if value is not None and (not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0):
+                raise ValueError(f"{name} must be finite and nonnegative")
+
+    @classmethod
+    def from_lock(cls, entry: dict):
+        values = entry.get("tolerance") or {}
+        return cls(rtol=values.get("rtol"), atol=values.get("atol"))
 
     def for_itemsize(self, itemsize: int) -> tuple:
         rtol, atol = DEFAULT_TOLERANCE.get(itemsize, DEFAULT_TOLERANCE[8])
