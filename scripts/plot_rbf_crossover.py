@@ -21,7 +21,7 @@ def recorded_cases(filename):
     groups = defaultdict(list)
     for size, speedup in CASE.findall(text):
         groups[float(size)].append(float(speedup))
-    cutoff = re.search(r"The port wins from ([0-9.]+) kB of input upward", text)
+    cutoff = re.search(r"(?:The port wins|use the port) from ([0-9.]+) kB of input upward", text)
     if not cutoff or float(cutoff[1]) not in groups:
         raise ValueError(f"Missing measured crossover in {filename}")
     return groups, float(cutoff[1])

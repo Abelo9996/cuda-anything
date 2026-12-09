@@ -38,7 +38,7 @@ class BenchReport:
     rows: list = field(default_factory=list)
     cold_seconds: float = 0.0
     min_bytes: int = 0  # use the port only for inputs at least this large
-    never: bool = False  # the port wins on no recorded input
+    never: bool = False  # no cutoff met the aggregate savings threshold
     device: dict = field(default_factory=dict)
 
     @property

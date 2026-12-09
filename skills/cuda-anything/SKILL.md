@@ -28,7 +28,7 @@ If you are being driven by `cuda-anything go`, you only write the port file you 
 - Do not edit the original function to make the port easier. If the original has a bug, report it separately.
 - Remove the Python loop, do not move it. A loop of small GPU calls is usually slower than the CPU. Express the work as whole-array operations or one kernel.
 - Watch memory. A vectorized all-pairs computation needs memory proportional to n squared. If that will not fit on the device for the recorded sizes, work in chunks.
-- If `bench` says the port is not faster on any recorded input, say so and stop. That is a valid result.
+- If no size cutoff saves the required 10% of total recorded time, report that result and stop. That is a valid result.
 
 ## Reading a failure
 
