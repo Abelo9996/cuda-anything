@@ -21,12 +21,13 @@ const runs = {
 
 function readTranscript(text) {
   const times = text.match(
-    /^all \d+ benched case\(s\): original ([\d.]+ (?:ms|s)), port ([\d.]+ (?:ms|s)), ([\d.]+)x/m,
+    /^all \d+ benched case\(s\): original ([\d.]+ (?:us|ms|s)), port ([\d.]+ (?:us|ms|s)), ([\d.]+)x/m,
   );
-  const off = text.match(/^ports off\s+([\d.]+ (?:ms|s))(?:\s+([\d.]+ (?:ms|s)))?/m);
-  const on = text.match(/^ports on\s+([\d.]+ (?:ms|s))(?:\s+([\d.]+ (?:ms|s)))?/m);
+  const off = text.match(/^ports off\s+([\d.]+ (?:us|ms|s))(?:\s+([\d.]+ (?:us|ms|s)))?/m);
+  const on = text.match(/^ports on\s+([\d.]+ (?:us|ms|s))(?:\s+([\d.]+ (?:us|ms|s)))?/m);
   const repeats = text.match(/^(\d+) run\(s\) each, alternating\. Run-to-run spread: up to ([\d.]+)x\./m);
-  const speed = text.match(/The whole program is ([\d.]+)x faster/);
+  const speed = text.match(/^The whole program is ([\d.]+)x (faster|slower) with ports on\./im);
+  const output = text.match(/^Program output: (identical|differs between runs)\b/m);
   const error = text.match(/([\d.e+-]+) relative, over (\d+) values/);
   const replay = text.match(/^replayed (\d+\/\d+) recorded call\(s\), (\d+\/\d+) fresh input\(s\)$/m);
   const inputNote = text.match(/^Note: (the original rejects shuffled inputs here, .+)$/m);
@@ -52,9 +53,10 @@ function readTranscript(text) {
   return {
     device: device[1],
     panels: [
-      ["Ported function", times[1], times[2], times[3]],
-      ["Whole program", off[1], on[1], speed[1]],
+      ["Ported function", times[1], times[2], Number(times[3]) < 1 ? times[3] + "× speedup" : times[3] + "× faster"],
+      ["Whole program", off[1], on[1], speed[1] + "× " + speed[2].toLowerCase()],
     ],
+    output: output?.[1],
     replay: replay && { recorded: replay[1], fresh: replay[2], note: inputNote?.[1] },
     values: Number(error[2]),
     error: error[1],
@@ -69,7 +71,7 @@ function readTranscript(text) {
 
 function seconds(label) {
   const [value, unit] = label.split(" ");
-  return Number(value) / (unit === "ms" ? 1000 : 1);
+  return Number(value) * { s: 1, ms: 1e-3, us: 1e-6 }[unit];
 }
 
 function element(tag, content, className) {
@@ -82,7 +84,7 @@ function element(tag, content, className) {
 function chart([title, original, port, ratio], labels) {
   const panel = element("section", "", "panel");
   const heading = element("div", "", "heading");
-  heading.append(element("h3", title), element("strong", ratio + "× faster"));
+  heading.append(element("h3", title), element("strong", ratio));
   panel.append(heading);
   const scale = Math.max(seconds(original), seconds(port));
   for (const [name, label, style] of [
@@ -233,6 +235,7 @@ async function show() {
         `The largest run-to-run spread was ${spread}×.`,
       ));
     }
+    if (result.output) app.append(element("p", "Program output: " + result.output + "."));
     panels.replaceChildren(fn, app);
     sizes.replaceChildren(inputSizes(result));
     validation.textContent =
