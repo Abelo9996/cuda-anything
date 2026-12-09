@@ -1,46 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-labelledby="title desc">
-  <title id="title">cuda-anything · scikit-learn MDS on an RTX 4060</title>
-  <desc id="desc">The whole MDS program ran in 41.29 seconds with its CPU implementation and 5.21 seconds with the verified GPU port. Explore the recorded benchmarks.</desc>
-  <defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#2b3d32" stroke-width="1"/></pattern></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc">
+  <title id="title">CUDA Anything · Is the GPU worth it?</title>
+  <desc id="desc">Recorded inputs follow two paths, through the original CPU function and the GPU port. Compare their answers and measure the whole program.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#42584b"/></pattern>
+  </defs>
   <rect width="1200" height="480" fill="#111b16"/>
-  <rect x="668" y="46" width="486" height="309" fill="url(#grid)"/>
-  <g fill="none" stroke-width="2.6">
-    <path d="M691 105 C748 109, 761 139, 800 133 S870 115, 922 117 S1000 83, 1154 69" stroke="#cef765"/>
-    <path d="M691 113 C748 117, 761 147, 800 141 S870 117, 922 119 S1000 91, 1154 77" stroke="#709a50"/>
-    <path d="M691 121 C748 125, 761 155, 800 149 S870 119, 922 121 S1000 99, 1154 85" stroke="#709a50"/>
-    <path d="M691 129 C748 133, 761 163, 800 157 S870 121, 922 123 S1000 107, 1154 93" stroke="#709a50"/>
-    <path d="M691 137 C748 141, 761 171, 800 165 S870 123, 922 125 S1000 115, 1154 101" stroke="#cef765"/>
-    <path d="M691 145 C748 149, 761 179, 800 173 S870 125, 922 127 S1000 123, 1154 109" stroke="#709a50"/>
-    <path d="M691 153 C748 157, 761 187, 800 181 S870 127, 922 129 S1000 131, 1154 117" stroke="#709a50"/>
-    <path d="M691 161 C748 165, 761 195, 800 189 S870 129, 922 131 S1000 139, 1154 125" stroke="#709a50"/>
-    <path d="M691 169 C748 173, 761 203, 800 197 S870 131, 922 133 S1000 147, 1154 133" stroke="#cef765"/>
-    <path d="M691 177 C748 181, 761 211, 800 205 S870 133, 922 135 S1000 155, 1154 141" stroke="#709a50"/>
-    <path d="M691 185 C748 189, 761 219, 800 213 S870 135, 922 137 S1000 163, 1154 149" stroke="#709a50"/>
-    <path d="M691 193 C748 197, 761 227, 800 221 S870 137, 922 139 S1000 171, 1154 157" stroke="#709a50"/>
-    <path d="M691 201 C748 205, 761 235, 800 229 S870 139, 922 141 S1000 179, 1154 165" stroke="#cef765"/>
-    <path d="M691 209 C748 213, 761 243, 800 237 S870 141, 922 143 S1000 187, 1154 173" stroke="#709a50"/>
-    <path d="M691 217 C748 221, 761 251, 800 245 S870 143, 922 145 S1000 195, 1154 181" stroke="#709a50"/>
-    <path d="M691 225 C748 229, 761 259, 800 253 S870 145, 922 147 S1000 203, 1154 189" stroke="#709a50"/>
-    <path d="M691 233 C748 237, 761 267, 800 261 S870 147, 922 149 S1000 211, 1154 197" stroke="#cef765"/>
-    <path d="M691 241 C748 245, 761 275, 800 269 S870 149, 922 151 S1000 219, 1154 205" stroke="#709a50"/>
-    <path d="M691 249 C748 253, 761 283, 800 277 S870 151, 922 153 S1000 227, 1154 213" stroke="#709a50"/>
-    <path d="M691 257 C748 261, 761 291, 800 285 S870 153, 922 155 S1000 235, 1154 221" stroke="#709a50"/>
-    <path d="M691 265 C748 269, 761 299, 800 293 S870 155, 922 157 S1000 243, 1154 229" stroke="#cef765"/>
-    <path d="M691 273 C748 277, 761 307, 800 301 S870 157, 922 159 S1000 251, 1154 237" stroke="#709a50"/>
-    <path d="M691 281 C748 285, 761 315, 800 309 S870 159, 922 161 S1000 259, 1154 245" stroke="#709a50"/>
-    <path d="M691 289 C748 293, 761 323, 800 317 S870 161, 922 163 S1000 267, 1154 253" stroke="#709a50"/>
-    <path d="M691 297 C748 301, 761 331, 800 325 S870 163, 922 165 S1000 275, 1154 261" stroke="#cef765"/>
-  </g>
+  <rect x="652" y="44" width="494" height="392" rx="20" fill="#1a2920"/>
+  <rect x="652" y="44" width="494" height="392" rx="20" fill="url(#grid)"/>
   <g font-family="Inter, Arial, sans-serif">
-    <g transform="translate(54 55)" fill="#c4f96a"><path d="M0 22 15 0h8L8 22zM12 22 27 0h8L20 22z"/></g>
-    <text x="102" y="77" fill="#ecf2e9" font-weight="700" font-size="28">cuda-anything</text>
-    <text x="54" y="176" fill="#dfe9dd" font-weight="700" font-size="66" letter-spacing="-3">41.29 s</text>
-    <text x="54" y="267" fill="#c4f96a" font-weight="700" font-size="85" letter-spacing="-4">→ 5.21 s</text>
-    <text x="58" y="325" fill="#dfe9dd" font-size="24">scikit-learn MDS with one function on the GPU.</text>
-    <text x="58" y="411" fill="#c4f96a" font-size="20" font-weight="700">Explore the benchmarks  ↗</text>
-  </g>
-  <g font-family="Menlo, Consolas, monospace" fill="#c0cebc" font-size="17">
-    <path d="M688 367h466" stroke="#526150"/>
-    <text x="689" y="400">RTX 4060</text><text x="1152" y="400" text-anchor="end">7.92× WHOLE PROGRAM</text>
+    <path d="M54 78l16-24h9L63 78zm14 0 16-24h9L77 78z" fill="#c4f96a"/>
+    <text x="104" y="77" fill="#edf3e9" font-size="29" font-weight="700">cuda-anything</text>
+    <g fill="#edf3e9" font-size="83" font-weight="700" letter-spacing="-3"><text x="50" y="191">Is the GPU</text><text x="50" y="278" fill="#c4f96a">worth it?</text></g>
+    <text x="55" y="338" fill="#dfe9dd" font-size="25">Check the answers. Time the whole program.</text>
+    <text x="55" y="411" fill="#c4f96a" font-size="22" font-weight="700">Explore the benchmarks ↗</text>
+    <g text-anchor="middle" font-family="Menlo, monospace" font-weight="600">
+      <text x="900" y="104" font-size="24" fill="#dfe9dd">RECORDED INPUTS</text>
+      <g fill="none" stroke-width="4">
+        <path d="M900 124v19H794v39m0 74v26h106v32" stroke="#b7cabc"/>
+        <path d="M900 124v19h106v39m0 74v26H900v32" stroke="#c4f96a"/>
+      </g>
+      <g fill="#15231c" stroke-width="2">
+        <rect x="716" y="182" width="156" height="74" rx="12" stroke="#b7cabc"/>
+        <rect x="928" y="182" width="156" height="74" rx="12" stroke="#c4f96a"/>
+      </g>
+      <text x="794" y="229" font-size="30" fill="#dfe9dd">CPU</text>
+      <text x="1006" y="229" font-size="30" fill="#c4f96a">GPU</text>
+      <circle cx="900" cy="322" r="8" fill="#c4f96a"/>
+      <text x="900" y="368" font-size="24" fill="#dfe9dd">COMPARE OUTPUTS</text>
+    </g>
   </g>
 </svg>

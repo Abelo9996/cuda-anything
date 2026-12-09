@@ -1,16 +1,18 @@
 <p align="center">
-  <a href="https://abelo9996.github.io/cuda-anything/"><img src="docs/assets/banner.svg" alt="CUDA Anything. A scikit-learn MDS program fell from 41.29 seconds to 5.21 seconds on an RTX 4060. Explore the measurements." width="100%"></a>
+  <a href="https://abelo9996.github.io/cuda-anything/"><img src="docs/assets/banner.svg" alt="CUDA Anything. Is the GPU worth it? Follow the same inputs through the CPU and GPU paths." width="100%"></a>
 </p>
 
 # cuda-anything
 
-Port one slow Python function to a GPU, replay real inputs to check the answers, and measure the whole program with transfers included. In the [scikit-learn MDS example](examples/sklearn-mds), one function ran **13.57× faster** on an RTX 4060. The entire program ran **7.92× faster** with the same printed output.
+**Is the GPU worth it?** Move a slow Python function to the GPU, replay real inputs to check its answers, and time the whole program, including transfers.
 
-**[Explore five recorded benchmarks →](https://abelo9996.github.io/cuda-anything/)** · [Inspect the MDS transcript](docs/assets/demo-rtx4060-sklearn-mds.txt) · [Share a GPU measurement](https://github.com/Abelo9996/cuda-anything/issues/new?template=benchmark.yml)
+**[Explore the benchmarks →](https://abelo9996.github.io/cuda-anything/)** · [Try a Python example](examples/sklearn-mds) · [Share a GPU measurement](https://github.com/Abelo9996/cuda-anything/issues/new?template=benchmark.yml)
 
 [![CI](https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml/badge.svg)](https://github.com/Abelo9996/cuda-anything/actions/workflows/ci.yml)
 
-## Try a result on any laptop
+<a id="try-a-result-on-any-laptop"></a>
+
+## Make your first result card
 
 From an activated Python 3.9+ virtual environment, generate a result card using the hardware measurements included with the example:
 
@@ -27,11 +29,11 @@ Open `report/cuda-anything-card.svg` to see the recorded result. Generating the 
 When you run `cuda-anything app`, every ports-on repetition must reach a port before the tool updates the whole-program result in the lock file. If a repetition falls back to the CPU, the previous card can still be reproduced. Adding or removing a port, or changing its active code, device or dispatch settings, clears the whole-program row. Run `cuda-anything app` again to measure that configuration.
 
 <details>
-<summary>Watch the recorded N-body run on an RTX 4060</summary>
+<summary>Watch a simulation move to the GPU</summary>
 
 ![Recorded scan, replay and benchmark of the N-body example](docs/assets/demo.gif)
 
-The port compared 380,840 float64 values. The function ran 29.16× faster and the whole simulation ran 5.00× faster. [Full transcript](docs/assets/demo.txt)
+On an NVIDIA RTX 4060, the port compared 380,840 float64 values. The function ran 29.16× faster and the whole simulation ran 5.00× faster. [Full transcript](docs/assets/demo.txt)
 
 </details>
 
