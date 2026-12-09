@@ -28,6 +28,8 @@ function readTranscript(text) {
   const repeats = text.match(/^(\d+) run\(s\) each, alternating\. Run-to-run spread: up to ([\d.]+)x\./m);
   const speed = text.match(/The whole program is ([\d.]+)x faster/);
   const error = text.match(/([\d.e+-]+) relative, over (\d+) values/);
+  const replay = text.match(/^replayed (\d+\/\d+) recorded call\(s\), (\d+\/\d+) fresh input\(s\)$/m);
+  const inputNote = text.match(/^Note: (the original rejects shuffled inputs here, .+)$/m);
   const device = text.match(/^on (.+)$/m);
   const firstCall = text.match(/^first port call: ([\d.]+ (?:us|ms|s)) \(includes one-time setup\)/m);
   const cases = Array.from(
@@ -53,6 +55,7 @@ function readTranscript(text) {
       ["Ported function", times[1], times[2], times[3]],
       ["Whole program", off[1], on[1], speed[1]],
     ],
+    replay: replay && { recorded: replay[1], fresh: replay[2], note: inputNote?.[1] },
     values: Number(error[2]),
     error: error[1],
     repetitions: repeats && off[2] && on[2]
@@ -234,6 +237,11 @@ async function show() {
       result.values.toLocaleString("en-US") +
       " values compared · largest relative error " +
       result.error;
+    if (result.replay) {
+      const { recorded, fresh, note } = result.replay;
+      validation.append(element("p", `Replayed ${recorded} recorded calls and ${fresh} fresh inputs.`));
+      if (note) validation.append(element("p", note));
+    }
     status.textContent = "";
   } catch {
     if (current === selection)
