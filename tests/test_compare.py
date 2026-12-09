@@ -112,3 +112,11 @@ def test_objects_with_bound_methods_and_random_state_compare_by_content():
     d = copy.deepcopy(a)
     d.gen.random()
     assert any("random state" in item.where for item in compare(a, d))
+
+
+def test_tolerance_requires_finite_nonnegative_bounds():
+    for invalid in [float("nan"), float("inf"), -0.1]:
+        for field in ("atol", "rtol"):
+            with pytest.raises(ValueError, match=field):
+                Tolerance(**{field: invalid})
+    assert Tolerance(rtol=0, atol=0).for_itemsize(8) == (0, 0)

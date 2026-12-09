@@ -66,7 +66,10 @@ def _target(args) -> Target:
 
 
 def _tolerance(args) -> Tolerance:
-    return Tolerance(rtol=getattr(args, "rtol", None), atol=getattr(args, "atol", None))
+    try:
+        return Tolerance(rtol=getattr(args, "rtol", None), atol=getattr(args, "atol", None))
+    except ValueError as error:
+        raise TargetError(str(error)) from error
 
 
 # --------------------------------------------------------------------------
@@ -299,9 +302,10 @@ def _print_verify(report) -> None:
 
 
 def cmd_verify(args, command) -> int:
+    tol = _tolerance(args)
     target = _target(args)
     try:
-        report = run_verify(target, _tolerance(args), fresh_inputs=not args.no_fresh)
+        report = run_verify(target, tol, fresh_inputs=not args.no_fresh)
     except TargetError as error:
         print(f"cuda-anything: {error}", file=sys.stderr)
         return FAIL
@@ -589,7 +593,10 @@ def _port_state(root: Path, slug: str, entry: dict) -> tuple:
         target = resolve(entry["spec"], root)
     except TargetError as error:
         return "broken", str(error)
-    tol = Tolerance(**{k: v for k, v in (entry.get("tolerance") or {}).items() if k in ("rtol", "atol")})
+    try:
+        tol = Tolerance.from_lock(entry)
+    except ValueError as error:
+        return "broken", str(error)
     try:
         cases = load_cases(target.cases_dir)
         if not cases:
@@ -640,7 +647,7 @@ def cmd_check(args, command) -> int:
             why = "no GPU here" if not have_gpu else "no recorded cases here"
             print(f"ok    {entry['spec']}: evidence is current (not re-run: {why})")
             continue
-        tol = Tolerance(**{k: v for k, v in (entry.get("tolerance") or {}).items() if k in ("rtol", "atol")})
+        tol = Tolerance.from_lock(entry)
         try:
             report = run_verify(target, tol)
         except Exception as error:

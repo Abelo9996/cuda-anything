@@ -165,8 +165,10 @@ def activate(root=None) -> bool:
         port = _Port(target, entry)
         _state["ports"][slug] = port
         try:
+            from .compare import Tolerance
             from .verify import code_fingerprint
 
+            Tolerance.from_lock(entry)
             if entry.get("code_fingerprint") != code_fingerprint(target):
                 port.broken = "stale: the original or the port changed after it was verified"
         except Exception as error:
