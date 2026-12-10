@@ -103,9 +103,9 @@ cuda_anything.activate()
 
 ## Measured, not promised
 
-How small is too small for the GPU? In the recorded RBF kernel runs, the port first won at **16.4 kB on the [RTX 4060](https://abelo9996.github.io/cuda-anything/#rbf-cuda)** and **65.5 kB on the [Apple M4](https://abelo9996.github.io/cuda-anything/#rbf-m4)**. Open either run to see the timings for each printed case.
+How small is too small for the GPU? In the recorded RBF kernel runs, the port first won at **16.4 kB on the [RTX 4060](https://abelo9996.github.io/cuda-anything/#rbf-cuda)** and **65.5 kB on the [Apple M4](https://abelo9996.github.io/cuda-anything/#rbf-m4)**. [Compare all five input sizes](https://abelo9996.github.io/cuda-anything/#rbf-comparison), or open either device recording for individual case timings.
 
-[![RBF function speedup over each machine’s own CPU at five recorded input sizes. The RTX 4060 first wins at 16.4 kB and the Apple M4 at 65.5 kB.](docs/assets/rbf-crossover.png)](examples/rbf/README.md#measured)
+[![RBF function speedup over each machine’s own CPU at five recorded input sizes. The RTX 4060 first wins at 16.4 kB and the Apple M4 at 65.5 kB.](docs/assets/rbf-crossover.png)](https://abelo9996.github.io/cuda-anything/#rbf-comparison)
 
 | example | port written with | device | the function | the whole program | values compared | largest relative error |
 |---|---|---|---|---|---|---|

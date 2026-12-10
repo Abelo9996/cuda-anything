@@ -193,10 +193,13 @@ function inputSizes(result) {
 let selection = 0;
 async function show() {
   const key = location.hash.slice(1);
-  const id = Object.hasOwn(runs, key) ? key : "mds";
+  const compareRbf = key === "rbf-comparison";
+  const id = compareRbf ? "rbf-cuda" : Object.hasOwn(runs, key) ? key : "mds";
   const run = runs[id];
   const current = ++selection;
-  document.getElementById("rbf-comparison").hidden = run.example !== "rbf";
+  const comparison = document.getElementById("rbf-comparison");
+  comparison.hidden = run.example !== "rbf";
+  if (compareRbf) comparison.open = true;
   document.querySelectorAll("#runs a").forEach((link) => {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
@@ -250,6 +253,7 @@ async function show() {
       if (note) validation.append(element("p", note));
     }
     status.textContent = "";
+    if (compareRbf && comparison.open) comparison.scrollIntoView({block: "start"});
   } catch {
     if (current === selection)
       status.textContent =
