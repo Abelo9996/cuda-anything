@@ -1,5 +1,8 @@
 """Exercise benchmark navigation and a synthetic slowdown in the hosted Chrome browser."""
+from collections import defaultdict
+from decimal import Decimal
 from functools import partial
+from statistics import median
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
@@ -24,6 +27,26 @@ try:
             page.keyboard.press("Enter")
             expect(choice).to_have_attribute("aria-current", "true")
             expect(app).to_contain_text("Program output: identical.")
+        comparison = page.locator("#rbf-comparison")
+        summary = comparison.locator("summary")
+        summary.focus()
+        summary.press("Enter")
+        table = comparison.get_by_role("table", name="Median function speedup among the printed cases")
+        expect(table).to_be_visible()
+        sources = ("demo-rtx4060-rbf.txt", "demo-apple-m4.txt")
+        for col, filename in enumerate(sources):
+            speeds = defaultdict(list)
+            for line in (docs / "assets" / filename).read_text().splitlines():
+                fields = line.split()
+                if fields and fields[0].isdigit() and fields[2] == "kB":
+                    speeds[Decimal(fields[1])].append(Decimal(fields[-1].removesuffix("x")))
+            expect(table.locator("tbody tr")).to_have_count(len(speeds))
+            for size, cases in speeds.items():
+                row = table.get_by_role("row").filter(has=page.get_by_role("rowheader", name=f"{size} kB", exact=True))
+                expect(row.get_by_role("cell").nth(col)).to_have_text(f"{median(cases).normalize():f}×")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        summary.press("Enter")
+        expect(table).to_be_hidden()
         # Exercise the CLI's slower direction without presenting synthetic data as a measurement.
         sample = (docs / "assets/demo-apple-m4.txt").read_text()
         slower = (sample.replace("5.24 s  7.16 s", "400 us  500 us")

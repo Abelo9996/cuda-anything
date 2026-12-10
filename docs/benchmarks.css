@@ -359,3 +359,19 @@ footer p {
     font-size: 16px;
   }
 }
+
+.paired-speeds {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.paired-speeds caption {
+  text-align: left;
+  font-weight: 600;
+}
+.paired-speeds th, .paired-speeds td {
+  text-align: right;
+  padding: 0.35rem 0.2rem;
+}
+.paired-speeds th:first-child { text-align: left; }
+.paired-speeds thead { border-bottom: 1px solid currentColor; }

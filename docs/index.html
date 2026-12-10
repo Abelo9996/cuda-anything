@@ -79,6 +79,17 @@
                 <a href="https://github.com/Abelo9996/cuda-anything/tree/main/examples/rbf#reproduce-the-saved-result-card-on-a-cpu">Rebuild the saved result card</a>
               </figcaption>
             </figure>
+            <table class="paired-speeds">
+              <caption>Median function speedup among the printed cases</caption>
+              <thead><tr><th scope="col">Input</th><th scope="col">RTX 4060</th><th scope="col">Apple M4</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">4.1 kB</th><td>0.53×</td><td>0.12×</td></tr>
+                <tr><th scope="row">16.4 kB</th><td>2.53×</td><td>0.935×</td></tr>
+                <tr><th scope="row">65.5 kB</th><td>14.22×</td><td>7.84×</td></tr>
+                <tr><th scope="row">262.1 kB</th><td>29.26×</td><td>24.93×</td></tr>
+                <tr><th scope="row">768.0 kB</th><td>25.56×</td><td>42.06×</td></tr>
+              </tbody>
+            </table>
           </details>
           <div class="sources">
             <a id="raw" href="assets/demo-rtx4060-sklearn-mds.txt"
