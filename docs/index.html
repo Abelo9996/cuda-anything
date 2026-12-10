@@ -74,20 +74,20 @@
             <figure>
               <a href="assets/rbf-crossover.png"><img src="assets/rbf-crossover.png" loading="lazy"
                 alt="The first recorded input size where the port beat its CPU was 16.4 kB on the RTX 4060 and 65.5 kB on the Apple M4."></a>
-              <figcaption>Each GPU is compared with its own CPU baseline. Points show median function speedup at each input size. Bars span the printed cases.
+              <figcaption>Each GPU is compared with its own CPU baseline. Points show median function speedup at each input size. Each bar spans the lowest to highest printed case at that size. The table gives the median followed by that range. Below 1×, the CPU was faster.
                 <a href="assets/demo-rtx4060-rbf.txt">RTX 4060 timings</a> · <a href="assets/demo-apple-m4.txt">Apple M4 timings</a> ·
                 <a href="https://github.com/Abelo9996/cuda-anything/tree/main/examples/rbf#reproduce-the-saved-result-card-on-a-cpu">Rebuild the saved result card</a>
               </figcaption>
             </figure>
             <table class="paired-speeds">
-              <caption>Median function speedup among the printed cases</caption>
+              <caption>Function speedup · median and printed range</caption>
               <thead><tr><th scope="col">Input</th><th scope="col">RTX 4060</th><th scope="col">Apple M4</th></tr></thead>
               <tbody>
-                <tr><th scope="row">4.1 kB</th><td>0.53×</td><td>0.12×</td></tr>
-                <tr><th scope="row">16.4 kB</th><td>2.53×</td><td>0.935×</td></tr>
-                <tr><th scope="row">65.5 kB</th><td>14.22×</td><td>7.84×</td></tr>
-                <tr><th scope="row">262.1 kB</th><td>29.26×</td><td>24.93×</td></tr>
-                <tr><th scope="row">768.0 kB</th><td>25.56×</td><td>42.06×</td></tr>
+                <tr><th scope="row">4.1 kB</th><td><strong>0.53×</strong><small>0.51–0.53×</small></td><td><strong>0.12×</strong><small>0.07–0.12×</small></td></tr>
+                <tr><th scope="row">16.4 kB</th><td><strong>2.53×</strong><small>2.51–2.55×</small></td><td><strong>0.935×</strong><small>0.91–0.96×</small></td></tr>
+                <tr><th scope="row">65.5 kB</th><td><strong>14.22×</strong><small>13.71–14.23×</small></td><td><strong>7.84×</strong><small>6.52–8.01×</small></td></tr>
+                <tr><th scope="row">262.1 kB</th><td><strong>29.26×</strong><small>29.23–29.29×</small></td><td><strong>24.93×</strong><small>22.74–27.12×</small></td></tr>
+                <tr><th scope="row">768.0 kB</th><td><strong>25.56×</strong><small>25.55–26.53×</small></td><td><strong>42.06×</strong><small>38.22–42.25×</small></td></tr>
               </tbody>
             </table>
           </details>
