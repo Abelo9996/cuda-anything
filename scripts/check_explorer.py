@@ -47,6 +47,21 @@ try:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         summary.press("Enter")
         expect(table).to_be_hidden()
+        page.goto(f"http://127.0.0.1:{server.server_port}/#rbf-comparison")
+        for attempt in range(2):
+            if attempt:
+                page.reload()
+            expect(table).to_be_visible()
+            expect(page.get_by_role("link", name="RBF kernel RTX 4060")).to_have_attribute("aria-current", "true")
+            expect(app).to_contain_text("Program output: identical.")
+            expect(summary).to_be_in_viewport()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        summary.focus()
+        summary.press("Enter")
+        expect(table).to_be_hidden()
+        page.locator('#runs a[href="#mds"]').click()
+        expect(comparison).to_be_hidden()
+        page.locator('#runs a[href="#rbf-m4"]').click()
         # Exercise the CLI's slower direction without presenting synthetic data as a measurement.
         sample = (docs / "assets/demo-apple-m4.txt").read_text()
         slower = (sample.replace("5.24 s  7.16 s", "400 us  500 us")
