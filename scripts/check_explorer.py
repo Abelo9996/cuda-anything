@@ -31,7 +31,7 @@ try:
         summary = comparison.locator("summary")
         summary.focus()
         summary.press("Enter")
-        table = comparison.get_by_role("table", name="Median function speedup among the printed cases")
+        table = comparison.get_by_role("table", name="Function speedup · median and printed range")
         expect(table).to_be_visible()
         sources = ("demo-rtx4060-rbf.txt", "demo-apple-m4.txt")
         for col, filename in enumerate(sources):
@@ -43,7 +43,9 @@ try:
             expect(table.locator("tbody tr")).to_have_count(len(speeds))
             for size, cases in speeds.items():
                 row = table.get_by_role("row").filter(has=page.get_by_role("rowheader", name=f"{size} kB", exact=True))
-                expect(row.get_by_role("cell").nth(col)).to_have_text(f"{median(cases).normalize():f}×")
+                cell = row.get_by_role("cell").nth(col)
+                expect(cell.locator("strong")).to_have_text(f"{median(cases).normalize():f}×")
+                expect(cell.locator("small")).to_have_text(f"{min(cases):f}–{max(cases):f}×")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         summary.press("Enter")
         expect(table).to_be_hidden()

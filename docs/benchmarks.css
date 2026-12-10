@@ -373,5 +373,6 @@ footer p {
   text-align: right;
   padding: 0.35rem 0.2rem;
 }
+.paired-speeds td small { display: block; font-size: .85em; }
 .paired-speeds th:first-child { text-align: left; }
 .paired-speeds thead { border-bottom: 1px solid currentColor; }
