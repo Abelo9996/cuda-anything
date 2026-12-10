@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="278" viewBox="0 0 760 278" role="img" aria-label="cuda-anything results on NVIDIA GeForce RTX 4060">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="278" viewBox="0 0 760 278" role="img" aria-label="cuda-anything results on NVIDIA GeForce RTX 4060" aria-describedby="result-summary">
+<desc id="result-summary">accelerations: 29.9x speedup, 2.90 s to 97 ms, 380,840 values match, largest error 1.1e-11. Whole program including startup: 4.91 s to 956 ms, 5.1x speedup, same output.</desc>
 <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07110d"/><stop offset="1" stop-color="#0c2a22"/></linearGradient><linearGradient id="ink" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a3e635"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
 <rect width="760" height="278" rx="14" fill="url(#bg)"/>
 <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">
