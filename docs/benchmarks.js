@@ -52,10 +52,14 @@ function readTranscript(text) {
   );
   if (!times || !off || !on || !speed || !error || !device)
     throw new Error("Missing benchmark result");
+  const functionRatio = Number(times[3]);
+  const functionLabel = functionRatio < 1
+    ? `${times[3]}× CPU-to-GPU · CPU faster`
+    : functionRatio === 1 ? "1× · Same recorded time" : `${times[3]}× faster`;
   return {
     device: device[1],
     panels: [
-      ["Ported function", times[1], times[2], Number(times[3]) < 1 ? times[3] + "× speedup" : times[3] + "× faster"],
+      ["Ported function", times[1], times[2], functionLabel],
       ["Whole program", off[1], on[1], speed[1] + "× " + speed[2].toLowerCase()],
     ],
     output: output?.[1],
