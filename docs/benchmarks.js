@@ -262,9 +262,11 @@ async function show() {
     status.textContent = `Showing recorded timings for ${run.title}.`;
     if (compareRbf && comparison.open) comparison.scrollIntoView({block: "start"});
   } catch {
-    if (current === selection)
-      status.textContent =
-        "Could not display these timings. Open the transcript below for the recorded run.";
+    if (current !== selection) return;
+    status.textContent = "Could not display the recorded timings. ";
+    const transcriptLink = element("a", "Open the transcript for this run.");
+    transcriptLink.href = path;
+    status.append(transcriptLink);
   }
 }
 
