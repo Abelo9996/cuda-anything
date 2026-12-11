@@ -22,11 +22,14 @@ try:
         choices = page.locator("#runs a")
         assert choices.count() == 5
         app = page.locator("#panels .panel").last
+        status = page.get_by_role("status")
         for choice in choices.all():
             choice.focus()
             page.keyboard.press("Enter")
             expect(choice).to_have_attribute("aria-current", "true")
             expect(app).to_contain_text("Program output: identical.")
+            expect(status).to_have_text(re.compile(r"^Showing recorded timings for .+\.$"))
+        assert page.locator(".results[aria-live]").count() == 0
         comparison = page.locator("#rbf-comparison")
         summary = comparison.locator("summary")
         summary.focus()

@@ -220,6 +220,7 @@ async function show() {
   sizes.replaceChildren();
   device.textContent = "";
   validation.textContent = "";
+  status.removeAttribute("data-ready");
   status.textContent = "Loading the recorded timings…";
   try {
     const response = await fetch(path);
@@ -252,7 +253,8 @@ async function show() {
       validation.append(element("p", `Replayed ${recorded} recorded calls and ${fresh} fresh inputs.`));
       if (note) validation.append(element("p", note));
     }
-    status.textContent = "";
+    status.setAttribute("data-ready", "");
+    status.textContent = `Showing recorded timings for ${run.title}.`;
     if (compareRbf && comparison.open) comparison.scrollIntoView({block: "start"});
   } catch {
     if (current === selection)

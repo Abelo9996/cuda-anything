@@ -376,3 +376,13 @@ footer p {
 .paired-speeds td small { display: block; font-size: .85em; }
 .paired-speeds th:first-child { text-align: left; }
 .paired-speeds thead { border-bottom: 1px solid currentColor; }
+
+#status[data-ready] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
