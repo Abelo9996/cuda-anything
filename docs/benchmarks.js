@@ -179,8 +179,10 @@ function inputSizes(result) {
   const body = table.createTBody();
   for (const sample of result.cases) {
     const row = body.insertRow();
+    const caseHeader = element("th", sample.id);
+    caseHeader.scope = "row";
+    row.append(caseHeader);
     for (const cell of [
-      sample.id,
       sample.size,
       sample.cpu,
       sample.gpu,
