@@ -185,7 +185,12 @@ function inputSizes(result) {
       row.insertCell().textContent = cell;
     }
   }
-  detail.append(table);
+  const scroll = element("div", "", "case-timings-scroll");
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", "Case timings table");
+  scroll.append(table);
+  detail.append(scroll);
   section.append(detail);
   return section;
 }
