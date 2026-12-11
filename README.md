@@ -2,7 +2,12 @@
 
 GPU benchmark toolkit for Python. Replay real inputs, compare CPU and CUDA results, and measure the full run including transfers.
 
-[![Recorded scikit-learn MDS CPU and GPU comparison, including end-to-end time](docs/walkthrough-cover.png)](https://abelo9996.github.io/cuda-anything/)
+<a href="https://abelo9996.github.io/cuda-anything/">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/walkthrough-cover.png">
+  <img src="docs/walkthrough.gif" alt="Switch between measured Python workloads and open the CUDA crossover result" width="880">
+</picture>
+</a>
 
 [Watch the walkthrough](https://abelo9996.github.io/cuda-anything/watch.html) · [Inspect the recorded result](examples/sklearn-mds/cuda-anything-card.svg)
 
