@@ -210,7 +210,10 @@ async function show() {
   const current = ++selection;
   const comparison = document.getElementById("rbf-comparison");
   comparison.hidden = run.example !== "rbf";
-  if (compareRbf) comparison.open = true;
+  if (compareRbf) {
+    comparison.open = true;
+    comparison.scrollIntoView({ block: "start" });
+  }
   document.querySelectorAll("#runs a").forEach((link) => {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
@@ -272,10 +275,6 @@ async function show() {
     const transcriptLink = element("a", "Open the transcript for this run.");
     transcriptLink.href = path;
     status.append(transcriptLink);
-  } finally {
-    if (current === selection && compareRbf && comparison.open) {
-      comparison.scrollIntoView({ block: "start" });
-    }
   }
 }
 
