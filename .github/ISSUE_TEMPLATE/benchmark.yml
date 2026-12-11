@@ -19,6 +19,6 @@ body:
     id: measurement
     attributes:
       label: Correctness and timing
-      description: Include the verify result, the original and ported function timings, and any whole-program timings. A slower port is useful evidence too.
+      description: Include the verify result, input size, CPU baseline and GPU timing ranges measured on the same host, and the number of measured repeats. Give whole-program timings separately and state whether GPU timings include host-device transfers. A slower port is useful evidence too.
     validations:
       required: true
