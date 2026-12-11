@@ -1,10 +1,10 @@
-<p align="center">
-  <a href="https://abelo9996.github.io/cuda-anything/"><img src="docs/assets/banner.svg" alt="CUDA Anything. Is the GPU worth it? Follow the same inputs through the CPU and GPU paths." width="100%"></a>
-</p>
-
 # cuda-anything
 
-**Is the GPU worth it?** Move a slow Python function to the GPU, replay real inputs to check its answers, and time the whole program, including transfers.
+GPU benchmark toolkit for Python. Replay real inputs, compare CPU and CUDA results, and measure the full run including transfers.
+
+[![Recorded scikit-learn MDS CPU and GPU comparison, including end-to-end time](docs/walkthrough-cover.png)](https://abelo9996.github.io/cuda-anything/)
+
+[Watch the walkthrough](https://abelo9996.github.io/cuda-anything/watch.html) · [Inspect the recorded result](examples/sklearn-mds/cuda-anything-card.svg)
 
 **[Explore the benchmarks →](https://abelo9996.github.io/cuda-anything/)** · [Try a Python example](examples/sklearn-mds) · [Share a GPU measurement](https://github.com/Abelo9996/cuda-anything/issues/new?template=benchmark.yml)
 
