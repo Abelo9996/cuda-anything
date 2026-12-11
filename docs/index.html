@@ -79,17 +79,19 @@
                 <a href="https://github.com/Abelo9996/cuda-anything/tree/main/examples/rbf#reproduce-the-saved-result-card-on-a-cpu">Rebuild the saved result card</a>
               </figcaption>
             </figure>
-            <table class="paired-speeds">
-              <caption>Function speedup · median and printed range</caption>
-              <thead><tr><th scope="col">Input</th><th scope="col">RTX 4060</th><th scope="col">Apple M4</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">4.1 kB</th><td><strong>0.53×</strong><small>0.51–0.53×</small></td><td><strong>0.12×</strong><small>0.07–0.12×</small></td></tr>
-                <tr><th scope="row">16.4 kB</th><td><strong>2.53×</strong><small>2.51–2.55×</small></td><td><strong>0.935×</strong><small>0.91–0.96×</small></td></tr>
-                <tr><th scope="row">65.5 kB</th><td><strong>14.22×</strong><small>13.71–14.23×</small></td><td><strong>7.84×</strong><small>6.52–8.01×</small></td></tr>
-                <tr><th scope="row">262.1 kB</th><td><strong>29.26×</strong><small>29.23–29.29×</small></td><td><strong>24.93×</strong><small>22.74–27.12×</small></td></tr>
-                <tr><th scope="row">768.0 kB</th><td><strong>25.56×</strong><small>25.55–26.53×</small></td><td><strong>42.06×</strong><small>38.22–42.25×</small></td></tr>
-              </tbody>
-            </table>
+            <div class="case-timings-scroll" tabindex="0" role="region" aria-label="RBF crossover timings">
+              <table class="paired-speeds">
+                <caption>Function speedup · median and printed range</caption>
+                <thead><tr><th scope="col">Input</th><th scope="col">RTX 4060</th><th scope="col">Apple M4</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">4.1 kB</th><td><strong>0.53×</strong><small>0.51–0.53×</small></td><td><strong>0.12×</strong><small>0.07–0.12×</small></td></tr>
+                  <tr><th scope="row">16.4 kB</th><td><strong>2.53×</strong><small>2.51–2.55×</small></td><td><strong>0.935×</strong><small>0.91–0.96×</small></td></tr>
+                  <tr><th scope="row">65.5 kB</th><td><strong>14.22×</strong><small>13.71–14.23×</small></td><td><strong>7.84×</strong><small>6.52–8.01×</small></td></tr>
+                  <tr><th scope="row">262.1 kB</th><td><strong>29.26×</strong><small>29.23–29.29×</small></td><td><strong>24.93×</strong><small>22.74–27.12×</small></td></tr>
+                  <tr><th scope="row">768.0 kB</th><td><strong>25.56×</strong><small>25.55–26.53×</small></td><td><strong>42.06×</strong><small>38.22–42.25×</small></td></tr>
+                </tbody>
+              </table>
+            </div>
           </details>
           <div class="sources">
             <a id="raw" href="assets/demo-rtx4060-sklearn-mds.txt"
